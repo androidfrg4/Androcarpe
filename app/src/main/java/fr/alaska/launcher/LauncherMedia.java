@@ -147,7 +147,7 @@ public abstract class LauncherMedia extends LauncherSensors {
             musicHint.setVisibility(View.GONE);
             Bitmap art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
             if (art == null) {
-                art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART_BITMAP);
+                art = meta.getBitmap(MediaMetadata.METADATA_KEY_ART);
             }
             if (art != null) {
                 int target = getResources().getDisplayMetrics().densityDpi / 2;

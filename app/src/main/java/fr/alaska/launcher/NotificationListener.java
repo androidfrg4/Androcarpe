@@ -2,6 +2,7 @@ package fr.alaska.launcher;
 
 import android.content.ComponentName;
 import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -24,7 +25,7 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         log("Service musique connecté");
-        refresh(getActiveSessions(null));
+        refresh(querySessions());
     }
 
     @Override
@@ -34,13 +35,28 @@ public class NotificationListener extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification notification) {
-        refresh(getActiveSessions(null));
+        refresh(querySessions());
     }
 
     @Override
     public void onDestroy() {
         SESSIONS.clear();
         super.onDestroy();
+    }
+
+    /** Sessions actives lues via MediaSessionManager (on est l'écouteur autorisé). */
+    private List<MediaController> querySessions() {
+        try {
+            MediaSessionManager manager =
+                    (MediaSessionManager) getSystemService(MEDIA_SESSION_SERVICE);
+            if (manager == null) {
+                return SESSIONS;
+            }
+            return manager.getActiveSessions(componentName(this));
+        } catch (SecurityException e) {
+            log("Sessions indisponibles : autorisation non encore accordée");
+            return SESSIONS;
+        }
     }
 
     private void refresh(List<MediaController> controllers) {
@@ -62,7 +78,7 @@ public class NotificationListener extends NotificationListenerService {
         android.util.Log.i("Alaska", message);
     }
 
-    /** Composant de ce service, pour interroger MediaSessionManager depuis l'interface. */
+    /** Composant de ce service, pour interroger MediaSessionManager. */
     public static ComponentName componentName(android.content.Context context) {
         return new ComponentName(context, NotificationListener.class);
     }
