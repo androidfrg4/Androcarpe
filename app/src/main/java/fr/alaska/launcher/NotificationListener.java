@@ -29,11 +29,6 @@ public class NotificationListener extends NotificationListenerService {
     }
 
     @Override
-    public void onActiveSessionsChanged(List<MediaController> controllers) {
-        refresh(controllers);
-    }
-
-    @Override
     public void onNotificationRemoved(StatusBarNotification notification) {
         refresh(querySessions());
     }

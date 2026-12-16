@@ -30,6 +30,15 @@ public abstract class LauncherMedia extends LauncherSensors {
     private MediaController currentController;
     private boolean mediaBound;
 
+    /** Rafraîchissement régulier de la carte musique (léger, toutes les 2 s). */
+    private final Runnable refreshLoop = new Runnable() {
+        @Override
+        public void run() {
+            refreshMusic();
+            main.postDelayed(this, 2000L);
+        }
+    };
+
     @Override
     protected void initMedia() {
         musicCover = findViewById(R.id.music_cover);
@@ -97,6 +106,7 @@ public abstract class LauncherMedia extends LauncherSensors {
             }
         };
         mediaBound = true;
+        main.post(refreshLoop);
         refreshMusic();
     }
 
