@@ -19,6 +19,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache debug keystore (signature stable entre les builds)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: androcarpe-debug-keystore-v1
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
