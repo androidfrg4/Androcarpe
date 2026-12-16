@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Androcarpe</string>
+    <string name="app_icon">Icône de l\'application</string>
+    <string name="battery">%1$d\u0025</string>
+    <string name="pin">Épingler au dock</string>
+    <string name="unpin">Retirer du dock</string>
+    <string name="app_info">Informations</string>
+    <string name="cancel">Annuler</string>
+    <string name="dock_hint">Appui long sur une application de la grille pour l\'épingler ici</string>
+</resources>
