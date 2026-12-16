@@ -1,4 +1,4 @@
-package com.androidfrg4.androcarpe;
+package fr.alaska.launcher;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+/** Écran d'erreur : affiche la cause exacte d'un plantage au lieu de fermer l'app. */
 public class ErrorActivity extends Activity {
 
     public static String stack;
@@ -16,7 +17,7 @@ public class ErrorActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         String report = stack == null ? "Erreur inconnue" : stack;
-        String info = "Androcarpe a rencontré une erreur au démarrage.\n"
+        String info = ClientConfig.APP_NAME + " a rencontré une erreur.\n"
                 + "Android " + android.os.Build.VERSION.RELEASE
                 + " (API " + android.os.Build.VERSION.SDK_INT + ")\n\n"
                 + "Photographiez cet écran et envoyez-le à l'assistant.\n\n"

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Androcarpe" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Alaska" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:colorPrimary">@color/accent</item>
         <item name="android:colorAccent">@color/accent</item>
-        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:imageButtonStyle">@style/Alaska.ImageButton</item>
+    </style>
+
+    <style name="Alaska.ImageButton" parent="android:Widget.Material.ImageButton">
+        <item name="android:tint">@color/text_primary</item>
     </style>
 </resources>

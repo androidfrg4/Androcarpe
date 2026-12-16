@@ -23,12 +23,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: androcarpe-debug-keystore-v1
+          key: alaska-debug-keystore-v1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.7'
+          gradle-version: '7.5'
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
@@ -36,5 +36,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Androcarpe-debug-apk
+          name: Alaska-debug-apk
           path: app/build/outputs/apk/debug/*.apk

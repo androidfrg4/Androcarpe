@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Androcarpe"
+rootProject.name = "Alaska"
 include ':app'

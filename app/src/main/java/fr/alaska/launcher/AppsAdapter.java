@@ -1,4 +1,4 @@
-package com.androidfrg4.androcarpe;
+package fr.alaska.launcher;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -10,14 +10,13 @@ import android.widget.TextView;
 
 import java.util.List;
 
-public class AppAdapter extends BaseAdapter {
+/** Adaptateur de la grille d'applications. */
+public class AppsAdapter extends BaseAdapter {
 
-    private final Context context;
     private final List<AppInfo> apps;
     private final LayoutInflater inflater;
 
-    public AppAdapter(Context context, List<AppInfo> apps) {
-        this.context = context;
+    public AppsAdapter(Context context, List<AppInfo> apps) {
         this.apps = apps;
         this.inflater = LayoutInflater.from(context);
     }

@@ -1,11 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Androcarpe</string>
+    <string name="app_name">Alaska</string>
     <string name="app_icon">Icône de l\'application</string>
-    <string name="battery">%1$d\u0025</string>
-    <string name="pin">Épingler au dock</string>
-    <string name="unpin">Retirer du dock</string>
-    <string name="app_info">Informations</string>
+    <string name="dash">--</string>
+    <string name="kmh">km/h</string>
+
+    <string name="rail_home">Accueil</string>
+    <string name="rail_nav">Carte satellite</string>
+    <string name="rail_apps">Applications</string>
+    <string name="rail_settings">Réglages</string>
+    <string name="rail_about">À propos</string>
+
+    <string name="nav_open">Navigation</string>
+    <string name="nav_none">Aucune application GPS installée. Choisissez-la dans Réglages, ou utilisez la carte satellite.</string>
+    <string name="app_not_launchable">Application indisponible</string>
+
+    <string name="music_none">Aucune musique en cours</string>
+    <string name="music_hint">Autorisez l\'accès aux notifications dans Réglages</string>
+    <string name="music_permission_needed">Autorisez l\'accès aux notifications</string>
+    <string name="music_cover">Pochette</string>
+    <string name="music_prev">Précédent</string>
+    <string name="music_play">Lecture / Pause</string>
+    <string name="music_next">Suivant</string>
+    <string name="music_perm_help">Musique : ouvrez « Autorisation musique », cherchez Alaska dans la liste et activez-la. Les titres, pochettes et contrôles apparaîtront ensuite automatiquement.</string>
+
+    <string name="section_car">Couleur de la voiture</string>
+    <string name="section_quality">Qualité 3D</string>
+    <string name="section_theme">Thème</string>
+    <string name="section_saver">Écran de veille</string>
+    <string name="section_extras">Navigation, météo et musique</string>
+
+    <string name="color_slate">Gris ardoise</string>
+    <string name="color_black">Noir</string>
+    <string name="color_white">Blanc</string>
+    <string name="color_red">Rouge</string>
+    <string name="color_blue">Bleu nuit</string>
+
+    <string name="quality_high">Haute (30 i/s)</string>
+    <string name="quality_low">Basse (24 i/s)</string>
+
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_light">Clair</string>
+
+    <string name="saver_off">Jamais</string>
+    <string name="saver_1">1 min</string>
+    <string name="saver_5">5 min</string>
+    <string name="saver_10">10 min</string>
+
+    <string name="setting_gps_none">App GPS : non choisie</string>
+    <string name="setting_gps_set">App GPS : %1$s</string>
+    <string name="setting_gps_dialog">Choisir l\'application GPS</string>
+    <string name="setting_city_none">Ville météo : aucune</string>
+    <string name="setting_city_set">Ville météo : %1$s</string>
+    <string name="setting_city_dialog">Ville de secours pour la météo</string>
+    <string name="setting_city_hint">Ex. : Lyon</string>
+    <string name="setting_music_perm">Autorisation musique</string>
+
+    <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
-    <string name="dock_hint">Appui long sur une application de la grille pour l\'épingler ici</string>
+
+    <string name="about_text">&lt;b&gt;%1$s %2$s&lt;/b&gt;\\n\\nVéhicule : %3$s\\nAutoradio : %4$s\\nAndroid : %5$s\\n\\nVoiture 3D recréée en code, moteur three.js (licence MIT).\\nCarte : imagerie satellite Esri World Imagery, itinéraires OSRM, carte Leaflet (licence BSD-2).\\nMétéo : Open-Meteo (sans clé d\'API).\\n\\nToutes les données affichées (heure, GPS, météo, musique) sont réelles : en l\'absence de donnée, « -- » s\'affiche.</string>
 </resources>

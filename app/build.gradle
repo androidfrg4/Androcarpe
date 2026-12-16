@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'com.androidfrg4.androcarpe'
-    compileSdk 34
+    namespace 'fr.alaska.launcher'
+    compileSdk 33
 
     defaultConfig {
-        applicationId "com.androidfrg4.androcarpe"
-        minSdk 21
-        targetSdk 34
-        versionCode 3
-        versionName "1.2"
+        applicationId "fr.alaska.launcher"
+        minSdk 23
+        targetSdk 29
+        versionCode 1
+        versionName "1.0"
     }
 
     buildTypes {
