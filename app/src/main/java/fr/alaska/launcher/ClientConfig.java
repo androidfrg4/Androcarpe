@@ -2,8 +2,8 @@ package fr.alaska.launcher;
 
 /**
  * Toutes les valeurs qui changent d'un client à l'autre.
- * Pour refaire le launcher pour un nouveau client : modifier uniquement cette classe
- * et le modèle 3D dans assets/.
+ * Pour refaire le launcher pour un nouveau client : modifier uniquement cette classe,
+ * et regénérer les images avec tools/render_car.py.
  */
 public final class ClientConfig {
 
@@ -22,11 +22,11 @@ public final class ClientConfig {
     /** Modèle d'autoradio cible. */
     public static final String AUTORADIO = "F9212A (1024x600)";
 
-    /** Couleur par défaut de la voiture 3D (gris ardoise foncé). */
+    /** Couleur par défaut de la voiture (gris ardoise foncé). */
     public static final String COULEUR_PAR_DEFAUT = "#4A5A62";
 
-    /** Adresse locale du modèle 3D (embarqué dans l'app, hors ligne). */
-    public static final String MODELE_3D = "file:///android_asset/golf.html";
+    /** Nombre d'images du plateau tournant (1 tour complet). */
+    public static final int TURNTABLE_FRAMES = 36;
 
     /** Ville de secours pour la météo si le GPS n'a jamais fonctionné. */
     public static final String METEO_VILLE_PAR_DEFAUT = "";

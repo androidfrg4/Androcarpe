@@ -135,15 +135,18 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- Page 0 : accueil, voiture 3D + musique -->
+            <!-- Page 0 : accueil, plateau tournant + musique -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <WebView
-                    android:id="@+id/car_view"
+                <ImageView
+                    android:id="@+id/car_image"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
+                    android:layout_height="match_parent"
+                    android:background="@color/bg"
+                    android:contentDescription="@string/rail_home"
+                    android:scaleType="fitCenter" />
 
                 <Button
                     android:id="@+id/btn_nav"

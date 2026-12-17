@@ -5,39 +5,70 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.GridView;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Écran principal : voiture 3D, grille d'applications, navigation, à propos.
+ * Écran principal : plateau tournant de la voiture, grille d'applications,
+ * navigation, à propos.
  */
 public class MainActivity extends LauncherSettings {
 
-    private WebView carView;
-    private boolean carReady;
+    /** Nombre d'images du plateau tournant (1 tour complet = 36 images). */
+    private static final int FRAME_COUNT = ClientConfig.TURNTABLE_FRAMES;
+
+    /** Images gardées en mémoire (RGB_565 : ~1,2 Mo par image). */
+    private static final int CACHE_MAX_FRAMES = 20;
+
+    /** Pixels de glissement pour faire un tour complet. */
+    private static final float DRAG_PX_PER_TURN = 900f;
+
+    /** Vitesse de rotation automatique : 1 image toutes les 400 ms. */
+    private static final long AUTO_ROTATE_MS = 400L;
+
+    /** Delai sans contact avant de reprendre la rotation automatique. */
+    private static final long AUTO_RESUME_MS = 3000L;
+
+    private ImageView carImage;
+    private final Map<Integer, Bitmap> frameCache = new HashMap<>();
+    private float frameIndex;
+    private String colorKey = "slate";
+    private String loadedColorKey = "";
+    private boolean dragging;
+    private float dragLastX;
+    private long dragLastTime;
+    private float inertiaFramesPerTick;
+    private boolean autoRunning;
+
     private WebView navView;
     private boolean navReady;
     private AppsAdapter appsAdapter;
     private final List<AppInfo> apps = new ArrayList<>();
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void initMain() {
-        setupCar();
+        setupTurntable();
         setupNavMap();
         setupApps();
         setupNavigation();
@@ -51,48 +82,209 @@ public class MainActivity extends LauncherSettings {
         };
     }
 
-    /** Voiture 3D : WebView local, aucune ressource réseau. */
-    @SuppressLint("SetJavaScriptEnabled")
-    private void setupCar() {
-        carView = findViewById(R.id.car_view);
-        WebSettings settings = carView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        carView.setBackgroundColor(0x00000000);
-        carView.setWebViewClient(new WebViewClient() {
+    /** Voiture : séquence d'images pré-calculées, aucune 3D temps réel. */
+    private void setupTurntable() {
+        carImage = findViewById(R.id.car_image);
+        carImage.setOnTouchListener(new View.OnTouchListener() {
+            @SuppressLint("ClickableViewAccessibility")
             @Override
-            public void onPageFinished(WebView view, String url) {
-                carReady = true;
-                applyCarSettings();
+            public boolean onTouch(View v, MotionEvent event) {
+                return handleCarTouch(event);
             }
         });
-        carView.addJavascriptInterface(new CarBridge(), "Alaska");
-        carView.loadUrl(ClientConfig.MODELE_3D + "?q=" + quality());
+        applyCarSettings();
+        showFrame();
     }
 
-    /** Pont Java ↔ page 3D (réservé aux appels de la page locale). */
-    private class CarBridge {
-        @JavascriptInterface
-        public void ready() {
-            log("Voiture 3D prête");
-            carReady = true;
-            main.post(new Runnable() {
-                @Override
-                public void run() {
-                    applyCarSettings();
-                }
-            });
-        }
-    }
-
-    /** Envoie couleur et qualité à la page 3D (appelé sur le thread principal). */
+    /** Couleur et qualité choisies dans les réglages. */
     private void applyCarSettings() {
-        if (carView == null || !carReady) {
+        colorKey = colorKeyForHex(carColor());
+        if (!colorKey.equals(loadedColorKey)) {
+            loadedColorKey = colorKey;
+            frameCache.clear();
+        }
+        showFrame();
+        startAutoRotate();
+    }
+
+    /** Convertit la couleur hexadécimale des réglages en dossier d'images. */
+    private String colorKeyForHex(String hex) {
+        if (hex == null) {
+            return "slate";
+        }
+        String key = hex.toLowerCase().replace("#", "");
+        String[] known = {"slate", "black", "white", "red", "blue"};
+        for (String candidate : known) {
+            if (candidate.equals(key)) {
+                return candidate;
+            }
+        }
+        Map<String, String> byHex = new HashMap<>();
+        byHex.put("4a5a62", "slate");
+        byHex.put("1c1f22", "black");
+        byHex.put("e9edef", "white");
+        byHex.put("8e2430", "red");
+        byHex.put("22405c", "blue");
+        String mapped = byHex.get(key);
+        return mapped != null ? mapped : "slate";
+    }
+
+    /** Affiche l'image courante (avec rebouclage et chargement si besoin). */
+    private void showFrame() {
+        if (carImage == null) {
             return;
         }
-        carView.evaluateJavascript(
-                "setColor('" + carColor() + "');setQuality('" + quality() + "');", null);
+        int index = wrapFrame((int) Math.floor(frameIndex));
+        Bitmap bitmap = frameCache.get(index);
+        if (bitmap == null) {
+            bitmap = decodeFrame(index);
+            if (bitmap == null) {
+                return;
+            }
+            if (frameCache.size() >= CACHE_MAX_FRAMES) {
+                frameCache.clear();
+            }
+            frameCache.put(index, bitmap);
+        }
+        carImage.setImageBitmap(bitmap);
+        prefetchFrame(wrapFrame(index + 1));
+        prefetchFrame(wrapFrame(index + 2));
+    }
+
+    private int wrapFrame(int index) {
+        int wrapped = index % FRAME_COUNT;
+        return wrapped < 0 ? wrapped + FRAME_COUNT : wrapped;
+    }
+
+    /** Décode une image du plateau (assets/car/couleur/fXX.webp). */
+    private Bitmap decodeFrame(int index) {
+        try {
+            String path = "car/" + loadedColorKey + String.format("/f%02d.webp", index);
+            InputStream in = getAssets().open(path);
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap bitmap = BitmapFactory.decodeStream(in, null, options);
+            in.close();
+            return bitmap;
+        } catch (Exception e) {
+            logError("Image voiture illisible : " + index, e);
+            return null;
+        }
+    }
+
+    /** Prépare à l'avance une image proche pour éviter les à-coups. */
+    private void prefetchFrame(final int index) {
+        if (frameCache.containsKey(index)) {
+            return;
+        }
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!frameCache.containsKey(index)) {
+                    Bitmap bitmap = decodeFrame(index);
+                    if (bitmap != null) {
+                        if (frameCache.size() >= CACHE_MAX_FRAMES) {
+                            frameCache.clear();
+                        }
+                        frameCache.put(index, bitmap);
+                    }
+                }
+            }
+        });
+    }
+
+    /** Rotation automatique : avance d'une image à intervalle régulier. */
+    private void startAutoRotate() {
+        if (autoRunning) {
+            return;
+        }
+        autoRunning = true;
+        scheduleAutoRotate();
+    }
+
+    private void scheduleAutoRotate() {
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!autoRunning || dragging) {
+                    return;
+                }
+                if (Math.abs(inertiaFramesPerTick) > 0.001f) {
+                    scheduleAutoRotate();
+                    return;
+                }
+                frameIndex += 1f;
+                showFrame();
+                scheduleAutoRotate();
+            }
+        }, AUTO_ROTATE_MS);
+    }
+
+    private void stopAutoRotate() {
+        autoRunning = false;
+    }
+
+    /** Glissement horizontal pour faire tourner la voiture, avec inertie. */
+    private boolean handleCarTouch(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                dragging = true;
+                inertiaFramesPerTick = 0f;
+                dragLastX = event.getX();
+                dragLastTime = System.currentTimeMillis();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                float dx = event.getX() - dragLastX;
+                long dt = Math.max(1L, System.currentTimeMillis() - dragLastTime);
+                dragLastX = event.getX();
+                dragLastTime = System.currentTimeMillis();
+                frameIndex += dx * FRAME_COUNT / DRAG_PX_PER_TURN;
+                inertiaFramesPerTick = dx * FRAME_COUNT / DRAG_PX_PER_TURN / dt * 16f;
+                showFrame();
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                dragging = false;
+                if (Math.abs(inertiaFramesPerTick) > 0.02f) {
+                    scheduleInertia();
+                } else {
+                    inertiaFramesPerTick = 0f;
+                    scheduleAutoResume();
+                }
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Inertie : la voiture continue de tourner puis ralentit toute seule. */
+    private void scheduleInertia() {
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (dragging || Math.abs(inertiaFramesPerTick) <= 0.02f) {
+                    inertiaFramesPerTick = 0f;
+                    scheduleAutoResume();
+                    return;
+                }
+                frameIndex += inertiaFramesPerTick;
+                inertiaFramesPerTick *= 0.94f;
+                showFrame();
+                scheduleInertia();
+            }
+        }, 16L);
+    }
+
+    /** Reprend la rotation automatisee apres une petite pause. */
+    private void scheduleAutoResume() {
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!dragging && Math.abs(inertiaFramesPerTick) <= 0.02f) {
+                    startAutoRotate();
+                }
+            }
+        }, AUTO_RESUME_MS);
     }
 
     /** Carte satellite : tuiles Esri World Imagery, position GPS réelle, itinéraire OSRM. */
@@ -275,12 +467,7 @@ public class MainActivity extends LauncherSettings {
     protected void onResume() {
         super.onResume();
         loadApps();
-        if (carView != null) {
-            carView.onResume();
-            if (carReady) {
-                carView.evaluateJavascript("resume3d();", null);
-            }
-        }
+        startAutoRotate();
         if (navView != null) {
             navView.onResume();
         }
@@ -289,12 +476,7 @@ public class MainActivity extends LauncherSettings {
     @Override
     protected void onPause() {
         super.onPause();
-        if (carView != null) {
-            if (carReady) {
-                carView.evaluateJavascript("pause3d();", null);
-            }
-            carView.onPause();
-        }
+        stopAutoRotate();
         if (navView != null) {
             navView.onPause();
         }
@@ -304,9 +486,8 @@ public class MainActivity extends LauncherSettings {
     protected void onDestroy() {
         NotificationListener.onSessionsChanged = null;
         onLocationHook = null;
-        if (carView != null) {
-            carView.destroy();
-        }
+        stopAutoRotate();
+        frameCache.clear();
         if (navView != null) {
             navView.destroy();
         }
