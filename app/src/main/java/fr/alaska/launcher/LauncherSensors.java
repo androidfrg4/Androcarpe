@@ -240,16 +240,6 @@ public abstract class LauncherSensors extends LauncherUi {
             fetchWeatherAt(loc.getLatitude(), loc.getLongitude());
         }
 
-        /** Distance approximative en km entre deux points (formule haversine légère). */
-        private static float distanceKm(float lat1, float lon1, float lat2, float lon2) {
-            double dLat = Math.toRadians(lat2 - lat1);
-            double dLon = Math.toRadians(lon2 - lon1);
-            double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                    + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            return (float) (6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-        }
-
         /**
          * « Vous roulez sur… » (technique de Kesh Car) : Geocoder système,
          * thread séparé, au plus une recherche par minute ou 300 m parcourus.
@@ -456,6 +446,16 @@ public abstract class LauncherSensors extends LauncherUi {
         } finally {
             connection.disconnect();
         }
+    }
+
+    /** Distance approximative en km entre deux points (formule haversine légère). */
+    private static float distanceKm(float lat1, float lon1, float lat2, float lon2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return (float) (6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
     /** Codes météo Open-Meteo traduits en français. */
