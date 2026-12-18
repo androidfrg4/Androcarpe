@@ -7,10 +7,12 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
@@ -27,6 +29,10 @@ public abstract class LauncherMedia extends LauncherSensors {
     protected ImageButton btnPrev;
     protected ImageButton btnNext;
 
+    private SeekBar musicSeek;
+    private boolean userSeeking;
+    private long knownDuration;
+
     private MediaController currentController;
     private boolean mediaBound;
 
@@ -35,6 +41,7 @@ public abstract class LauncherMedia extends LauncherSensors {
         @Override
         public void run() {
             refreshMusic();
+            updateSeekPosition();
             main.postDelayed(this, 2000L);
         }
     };
@@ -90,6 +97,29 @@ public abstract class LauncherMedia extends LauncherSensors {
                     currentController.getTransportControls().skipToNext();
                 } else {
                     openMusicPermissionScreen();
+                }
+            }
+        });
+
+        // Barre de progression : position réelle de la session, seek au relâché.
+        musicSeek = findViewById(R.id.music_seek);
+        musicSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {
+                userSeeking = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                userSeeking = false;
+                MediaController controller = currentController;
+                if (controller != null && knownDuration > 0L) {
+                    controller.getTransportControls().seekTo(
+                            bar.getProgress() * knownDuration / bar.getMax());
                 }
             }
         });
@@ -169,6 +199,19 @@ public abstract class LauncherMedia extends LauncherSensors {
             btnPlay.setImageResource(playing
                     ? android.R.drawable.ic_media_pause
                     : android.R.drawable.ic_media_play);
+
+            long duration = meta.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            knownDuration = duration;
+            if (duration > 0L) {
+                musicSeek.setVisibility(View.VISIBLE);
+                musicSeek.setMax((int) Math.min(duration, Integer.MAX_VALUE));
+                if (!userSeeking) {
+                    musicSeek.setProgress((int) Math.min(estimatedPosition(best, duration),
+                            Integer.MAX_VALUE));
+                }
+            } else {
+                musicSeek.setVisibility(View.GONE);
+            }
         } catch (SecurityException e) {
             logError("Accès aux notifications non accordé", e);
             showNoMusic(getString(R.string.music_permission_needed), "");
@@ -185,6 +228,42 @@ public abstract class LauncherMedia extends LauncherSensors {
         musicCover.setImageResource(R.drawable.ic_music_placeholder);
         btnPlay.setImageResource(android.R.drawable.ic_media_play);
         musicHint.setVisibility(View.VISIBLE);
+        knownDuration = 0L;
+        if (musicSeek != null) {
+            musicSeek.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * Position de lecture estimée : dernière position de la session + temps écoulé
+     * depuis cette mise à jour, pondéré par la vitesse de lecture (technique des
+     * contrôleurs média Android).
+     */
+    private long estimatedPosition(MediaController controller, long duration) {
+        PlaybackState state = controller.getPlaybackState();
+        if (state == null) {
+            return 0L;
+        }
+        long position = state.getPosition();
+        long age = SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime();
+        if (isPlaying(controller) && age > 0L) {
+            position += (long) (age * state.getPlaybackSpeed());
+        }
+        return Math.max(0L, Math.min(position, duration));
+    }
+
+    /** Avance la barre de progression sans recharger toute la carte. */
+    private void updateSeekPosition() {
+        if (musicSeek == null || userSeeking
+                || musicSeek.getVisibility() != View.VISIBLE || knownDuration <= 0L) {
+            return;
+        }
+        MediaController controller = currentController;
+        if (controller == null) {
+            return;
+        }
+        musicSeek.setProgress((int) Math.min(estimatedPosition(controller, knownDuration),
+                Integer.MAX_VALUE));
     }
 
     private boolean isPlaying(MediaController controller) {

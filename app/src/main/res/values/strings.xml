@@ -41,6 +41,15 @@
 
     <string name="theme_dark">Sombre</string>
     <string name="theme_light">Clair</string>
+    <string name="theme_auto">Auto jour/nuit</string>
+
+    <string name="trip_dist_none">0,0 km · 0 min</string>
+    <string name="trip_reset">Ordinateur de bord remis à zéro</string>
+    <string name="trip_accel_none">0–100 km/h : --</string>
+    <string name="trip_card">Ordinateur de bord</string>
+
+    <string name="vol_up">Volume +</string>
+    <string name="vol_down">Volume -</string>
 
     <string name="saver_off">Jamais</string>
     <string name="saver_1">1 min</string>
@@ -59,5 +68,5 @@
     <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
 
-    <string name="about_text">&lt;b&gt;%1$s %2$s&lt;/b&gt;\\n\\nVéhicule : %3$s\\nAutoradio : %4$s\\nAndroid : %5$s\\n\\nVoiture 3D recréée en code, moteur three.js (licence MIT).\\nCarte : imagerie satellite Esri World Imagery, itinéraires OSRM, carte Leaflet (licence BSD-2).\\nMétéo : Open-Meteo (sans clé d\'API).\\n\\nToutes les données affichées (heure, GPS, météo, musique) sont réelles : en l\'absence de donnée, « -- » s\'affiche.</string>
+    <string name="about_text">&lt;b&gt;%1$s %2$s&lt;/b&gt;\\n\\nVéhicule : %3$s\\nAutoradio : %4$s\\nAndroid : %5$s\\n\\nVoiture 3D recréée en code, moteur three.js (licence MIT).\\nCarte : imagerie satellite Esri World Imagery, itinéraires OSRM, carte Leaflet (licence BSD-2).\\nMétéo : Open-Meteo (sans clé d\'API).\\nOrdinateur de bord, 0-100 km/h et barre musique inspirés des launchers auto open-source Open Launcher (MIT) et Dashwheel.\\n\\nToutes les données affichées (heure, GPS, météo, musique) sont réelles : en l\'absence de donnée, « -- » s\'affiche.</string>
 </resources>

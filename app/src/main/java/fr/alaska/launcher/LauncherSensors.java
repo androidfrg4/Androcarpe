@@ -34,6 +34,9 @@ public abstract class LauncherSensors extends LauncherUi {
     /** Prévenu à chaque position GPS utile (la carte satellite s'y abonne). */
     protected volatile Runnable onLocationHook;
 
+    /** Dernier point utilisé pour accumuler la distance du trajet. */
+    private Location lastTripFix;
+
     @Override
     protected void initSensors() {
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
@@ -125,6 +128,11 @@ public abstract class LauncherSensors extends LauncherUi {
     }
 
     private class SpeedListener implements LocationListener {
+        /** État du chronomètre 0–100 : en attente du départ à l'arrêt. */
+        private boolean accelArmed = true;
+        private boolean accelRunning;
+        private long accelStartMs;
+
         @Override
         public void onLocationChanged(Location location) {
             // Vitesse réelle du GPS en km/h (0 au départ = pas encore mesurée).
@@ -132,6 +140,7 @@ public abstract class LauncherSensors extends LauncherUi {
             final String kmh = String.valueOf(Math.round(ms * 3.6f));
             prefs.edit().putFloat("wx_lat", (float) location.getLatitude())
                     .putFloat("wx_lon", (float) location.getLongitude()).apply();
+            updateTrip(location, ms * 3.6f);
             main.post(new Runnable() {
                 @Override
                 public void run() {
@@ -142,6 +151,57 @@ public abstract class LauncherSensors extends LauncherUi {
                     }
                 }
             });
+        }
+
+        /**
+         * Ordinateur de bord (technique des traceurs GPS open-source) :
+         * distance accumulée entre fixes, temps de trajet, vitesses moy/max,
+         * cap cardinal, altitude, et chronomètre 0–100 km/h avec record.
+         */
+        private void updateTrip(Location loc, float kmh) {
+            float accuracy = loc.getAccuracy();
+            long now = android.os.SystemClock.elapsedRealtime();
+
+            if (accuracy <= 30f && lastTripFix != null) {
+                long dtMs = loc.getTime() - lastTripFix.getTime();
+                if (dtMs > 0L && dtMs < 10000L && kmh > 2f) {
+                    float step = lastTripFix.distanceTo(loc);
+                    prefs.edit()
+                            .putFloat("trip_m", prefs.getFloat("trip_m", 0f) + step)
+                            .putLong("trip_ms", prefs.getLong("trip_ms", 0L) + dtMs)
+                            .putFloat("trip_max", Math.max(prefs.getFloat("trip_max", 0f), kmh))
+                            .apply();
+                }
+            }
+            if (accuracy <= 30f) {
+                lastTripFix = new Location(loc);
+            }
+
+            // Chronomètre 0–100 : arme à l'arrêt, départ dès 3 km/h, arrêt à 100.
+            if (accelRunning) {
+                if (kmh >= 100f) {
+                    accelRunning = false;
+                    float seconds = (now - accelStartMs) / 1000f;
+                    prefs.edit()
+                            .putFloat("accel_last", seconds)
+                            .putFloat("accel_best", bestAccel(seconds))
+                            .apply();
+                } else if (now - accelStartMs > 60000L) {
+                    accelRunning = false;
+                }
+            } else if (accelArmed && kmh > 3f) {
+                accelRunning = true;
+                accelArmed = false;
+                accelStartMs = now;
+            }
+            if (!accelRunning && kmh < 2f) {
+                accelArmed = true;
+            }
+        }
+
+        private float bestAccel(float seconds) {
+            float best = prefs.getFloat("accel_best", Float.MAX_VALUE);
+            return seconds < best ? seconds : best;
         }
 
         @Override
@@ -232,11 +292,30 @@ public abstract class LauncherSensors extends LauncherUi {
                 try {
                     String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
                             + "&longitude=" + lon
-                            + "&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto";
+                            + "&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto"
+                            + "&daily=sunrise,sunset&forecast_days=1";
                     JSONObject json = new JSONObject(httpGet(url));
                     JSONObject current = json.getJSONObject("current");
                     double temp = current.getDouble("temperature_2m");
                     int code = current.getInt("weather_code");
+                    try {
+                        org.json.JSONArray sunrise = json.getJSONObject("daily").getJSONArray("sunrise");
+                        org.json.JSONArray sunset = json.getJSONObject("daily").getJSONArray("sunset");
+                        String sr = sunrise.getString(0);
+                        String ss = sunset.getString(0);
+                        prefs.edit()
+                                .putString("wx_sunrise", sr.substring(sr.length() - 5))
+                                .putString("wx_sunset", ss.substring(ss.length() - 5))
+                                .apply();
+                        main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                onSunTimesChanged();
+                            }
+                        });
+                    } catch (Exception e) {
+                        logError("Horaires soleil indisponibles", e);
+                    }
                     postWeather(String.format(java.util.Locale.FRANCE, "%.0f°C", temp),
                             weatherText(code));
                 } catch (Exception e) {

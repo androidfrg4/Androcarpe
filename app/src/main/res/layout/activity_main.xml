@@ -61,6 +61,28 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/rail_about"
             android:src="@drawable/ic_rail_about" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btn_vol_down"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/vol_down"
+            android:src="@drawable/ic_vol_down" />
+
+        <ImageButton
+            android:id="@+id/btn_vol_up"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/vol_up"
+            android:src="@drawable/ic_vol_up" />
     </LinearLayout>
 
     <LinearLayout
@@ -160,6 +182,48 @@
                     android:text="@string/nav_open"
                     android:textColor="@color/text_primary" />
 
+                <!-- Ordinateur de bord : distance, temps, vitesses, cap, altitude -->
+                <LinearLayout
+                    android:id="@+id/trip_card"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/card_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/trip_line1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/trip_dist_none"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/trip_line2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/trip_line3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/trip_accel_none"
+                        android:textColor="@color/accent"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
                 <!-- Carte musique -->
                 <LinearLayout
                     android:id="@+id/music_card"
@@ -217,6 +281,13 @@
                             android:text="@string/music_hint"
                             android:textColor="@color/accent"
                             android:textSize="11sp"
+                            android:visibility="gone" />
+
+                        <SeekBar
+                            android:id="@+id/music_seek"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:max="1000"
                             android:visibility="gone" />
                     </LinearLayout>
 
@@ -418,6 +489,17 @@
                             android:background="@drawable/btn_bg"
                             android:tag="light"
                             android:text="@string/theme_light"
+                            android:textColor="@color/text_secondary" />
+
+                        <Button
+                            android:id="@+id/theme_auto"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_bg"
+                            android:tag="auto"
+                            android:text="@string/theme_auto"
                             android:textColor="@color/text_secondary" />
                     </LinearLayout>
 

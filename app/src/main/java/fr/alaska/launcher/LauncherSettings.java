@@ -80,10 +80,20 @@ public abstract class LauncherSettings extends LauncherMedia {
 
         themeButtons.add((Button) findViewById(R.id.theme_dark));
         themeButtons.add((Button) findViewById(R.id.theme_light));
+        themeButtons.add((Button) findViewById(R.id.theme_auto));
         View.OnClickListener themeClick = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                prefs.edit().putBoolean("theme_light", v.getId() == R.id.theme_light).apply();
+                String mode;
+                int id = v.getId();
+                if (id == R.id.theme_light) {
+                    mode = "light";
+                } else if (id == R.id.theme_auto) {
+                    mode = "auto";
+                } else {
+                    mode = "dark";
+                }
+                prefs.edit().putString("theme_mode", mode).apply();
                 applyTheme();
                 refreshSettingsUi();
             }
@@ -152,7 +162,7 @@ public abstract class LauncherSettings extends LauncherMedia {
     protected void refreshSettingsUi() {
         markSelected(colorButtons, carColor());
         markSelected(qualityButtons, quality());
-        markSelected(themeButtons, isLightTheme() ? "light" : "dark");
+        markSelected(themeButtons, themeMode());
         markSelected(saverButtons, String.valueOf(prefs.getLong("saver_min", 5L)));
 
         String gps = prefs.getString("gps_pkg", "");
