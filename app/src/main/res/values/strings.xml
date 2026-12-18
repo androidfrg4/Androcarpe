@@ -24,6 +24,12 @@
     <string name="veh_lbl_cap">Cap</string>
     <string name="veh_update">Mis à jour %1$s</string>
 
+    <string name="dock_pin">Épingler dans le rail</string>
+    <string name="dock_place">Place %1$d</string>
+    <string name="dock_empty">Vide — touchez pour ajouter une appli</string>
+    <string name="dock_pinned">Appli épinglée dans le rail</string>
+    <string name="app_info">Infos appli</string>
+
     <string name="nav_open">Navigation</string>
     <string name="nav_none">Aucune application GPS installée. Choisissez-la dans Réglages, ou utilisez la carte satellite.</string>
     <string name="app_not_launchable">Application indisponible</string>

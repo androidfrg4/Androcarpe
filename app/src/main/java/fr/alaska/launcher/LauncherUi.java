@@ -63,6 +63,8 @@ public abstract class LauncherUi extends LauncherBase {
     private int railSelected = PAGE_HOME;
     protected Runnable onThemeChanged;
 
+    private static final int[] DOCK_IDS = {R.id.rail_dock1, R.id.rail_dock2, R.id.rail_dock3};
+
     private final Runnable tripTick = new Runnable() {
         @Override
         public void run() {
@@ -123,6 +125,7 @@ public abstract class LauncherUi extends LauncherBase {
         setupTripCard();
         setupHeaderExtras();
         setupPills();
+        setupDock();
 
         applyTheme();
         updateClock();
@@ -130,6 +133,92 @@ public abstract class LauncherUi extends LauncherBase {
         main.postDelayed(tripTick, 2000L);
         main.postDelayed(connTick, 3000L);
         poke();
+    }
+
+    /** Appui long sur l'horloge : réglages (standard Reality Design / jdvne). */
+    private void setupClockLongPress() {
+        clock.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                flipper.setDisplayedChild(PAGE_SETTINGS);
+                railSelected = PAGE_SETTINGS;
+                updateRailSelection();
+                return true;
+            }
+        });
+    }
+
+    /**
+     * Dock du rail : 3 applications épinglées (technique DashFlow / jdvne).
+     * Emplacement vide : touche pour ouvrir la bibliothèque d'applis.
+     */
+    private void setupDock() {
+        setupClockLongPress();
+        for (int i = 0; i < DOCK_IDS.length; i++) {
+            final int slot = i;
+            findViewById(DOCK_IDS[i]).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String pkg = prefs.getString("dock_" + (slot + 1), "");
+                    if (pkg == null || pkg.isEmpty()) {
+                        flipper.setDisplayedChild(PAGE_APPS);
+                        railSelected = PAGE_APPS;
+                        updateRailSelection();
+                        return;
+                    }
+                    try {
+                        Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (intent == null) {
+                            return;
+                        }
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        logError("Ouverture dock impossible : " + pkg, e);
+                    }
+                }
+            });
+        }
+        refreshDock();
+    }
+
+    /** Repeint les 3 emplacements du dock depuis les réglages (icônes réelles). */
+    protected void refreshDock() {
+        float density = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < DOCK_IDS.length; i++) {
+            View view = findViewById(DOCK_IDS[i]);
+            if (!(view instanceof ImageView)) {
+                continue;
+            }
+            ImageView icon = (ImageView) view;
+            String pkg = prefs.getString("dock_" + (i + 1), "");
+            android.graphics.drawable.GradientDrawable tile =
+                    new android.graphics.drawable.GradientDrawable();
+            tile.setCornerRadius(12f * density);
+            boolean filled = false;
+            if (pkg != null && !pkg.isEmpty()) {
+                try {
+                    icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));
+                    filled = true;
+                } catch (Exception e) {
+                    prefs.edit().remove("dock_" + (i + 1)).apply();
+                }
+            }
+            if (!filled) {
+                icon.setImageResource(android.R.drawable.ic_menu_add);
+                icon.setColorFilter(0xFF8B94B8);
+                tile.setColor(0xFF1A2242);
+                icon.setAlpha(0.5f);
+            } else {
+                tile.setColor(0xFF2E3A66);
+                icon.setColorFilter(null);
+                icon.setAlpha(1f);
+            }
+            icon.setBackground(tile);
+            icon.setPadding((int) (8 * density), (int) (8 * density),
+                    (int) (8 * density), (int) (8 * density));
+        }
     }
 
     /** Pastilles rapides de l'accueil (Navigation / Applications / Réglages). */

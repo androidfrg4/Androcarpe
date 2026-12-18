@@ -363,11 +363,55 @@ public class MainActivity extends LauncherSettings {
         grid.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                openAppInfo(apps.get(position).packageName);
+                showAppActions(apps.get(position).packageName);
                 return true;
             }
         });
         loadApps();
+    }
+
+    /** Appui long sur une appli : épingler au rail ou voir les infos. */
+    private void showAppActions(final String packageName) {
+        String[] options = {
+                getString(R.string.dock_pin),
+                getString(R.string.app_info)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(appsAdapter.labelFor(packageName))
+                .setItems(options, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            chooseDockSlot(packageName);
+                        } else {
+                            openAppInfo(packageName);
+                        }
+                    }
+                })
+                .show();
+    }
+
+    /** Choix de la place du rail (1 à 3), puis rafraîchit le dock. */
+    private void chooseDockSlot(final String packageName) {
+        String[] slots = {
+                getString(R.string.dock_place, 1),
+                getString(R.string.dock_place, 2),
+                getString(R.string.dock_place, 3)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dock_pin)
+                .setItems(slots, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        if (which >= 0 && which < 3) {
+                            prefs.edit().putString("dock_" + (which + 1), packageName).apply();
+                            refreshDock();
+                            Toast.makeText(MainActivity.this, R.string.dock_pinned,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                })
+                .show();
     }
 
     private void loadApps() {
@@ -474,6 +518,7 @@ public class MainActivity extends LauncherSettings {
     protected void onResume() {
         super.onResume();
         loadApps();
+        refreshDock();
         startAutoRotate();
         if (navView != null) {
             navView.onResume();

@@ -30,6 +30,16 @@ public class AppsAdapter extends BaseAdapter {
         }
     }
 
+    /** Libellé affiché d'une appli à partir de son paquet. */
+    public String labelFor(String packageName) {
+        for (AppInfo app : apps) {
+            if (app.packageName.equals(packageName)) {
+                return app.label;
+            }
+        }
+        return packageName;
+    }
+
     @Override
     public int getCount() {
         return apps.size();
