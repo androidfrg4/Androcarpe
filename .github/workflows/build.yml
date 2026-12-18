@@ -33,8 +33,25 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
+      - name: Install instructions
+        run: |
+          {
+            echo "## APK prêt à installer"
+            echo ""
+            echo "Téléchargez l'artefact **Androcarpe-debug-apk** ci-dessus (section Artifacts)."
+            echo ""
+            echo "Installation sur l'autoradio :"
+            echo '```bash'
+            echo "adb connect <ip-autoradio>:5555"
+            echo "adb install app-debug.apk"
+            echo '```'
+            echo "ou copiez-le sur clé USB, ouvrez-le dans le gestionnaire de fichiers de l'autoradio,"
+            echo "puis Accueil → Androcarpe → Toujours."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Alaska-debug-apk
+          name: Androcarpe-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          retention-days: 90
