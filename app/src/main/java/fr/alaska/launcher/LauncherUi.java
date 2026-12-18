@@ -8,6 +8,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -41,6 +42,12 @@ public abstract class LauncherUi extends LauncherBase {
     private TextView connInfo;
     private TextView batteryText;
     private TextView speedUnit;
+
+    /** Rail : ids des pages, page active, et notifié quand le thème change. */
+    private static final int[] RAIL_IDS = {R.id.rail_home, R.id.rail_nav, R.id.rail_apps,
+            R.id.rail_settings, R.id.rail_about};
+    private int railSelected = PAGE_HOME;
+    protected Runnable onThemeChanged;
 
     private final Runnable tripTick = new Runnable() {
         @Override
@@ -355,6 +362,8 @@ public abstract class LauncherUi extends LauncherBase {
         @Override
         public void onClick(View v) {
             flipper.setDisplayedChild(page);
+            railSelected = page;
+            updateRailSelection();
             poke();
         }
     }
@@ -453,12 +462,26 @@ public abstract class LauncherUi extends LauncherBase {
         }
     }
 
+    /** Icônes du rail : page active en accent, le reste discret. */
+    private void updateRailSelection() {
+        boolean light = isLightTheme();
+        int idle = Color.parseColor(light ? "#39434C" : "#8D97A0");
+        int active = Color.parseColor("#3B9DD4");
+        for (int i = 0; i < RAIL_IDS.length; i++) {
+            View view = findViewById(RAIL_IDS[i]);
+            if (view instanceof ImageView) {
+                ((ImageView) view).setColorFilter(i == railSelected ? active : idle);
+            }
+        }
+    }
+
     protected void applyTheme() {
         boolean light = isLightTheme();
         root.setBackgroundColor(Color.parseColor(light ? "#E8ECEF" : "#0B0D10"));
         rail.setBackgroundColor(Color.parseColor(light ? "#D3DAE0" : "#12161A"));
         int primary = Color.parseColor(light ? "#10151A" : "#F5F7FA");
         int secondary = Color.parseColor(light ? "#4A555E" : "#9AA3AB");
+        int accent = Color.parseColor("#3B9DD4");
         clock.setTextColor(primary);
         date.setTextColor(secondary);
         weatherTemp.setTextColor(primary);
@@ -472,6 +495,43 @@ public abstract class LauncherUi extends LauncherBase {
         }
         if (speedUnit != null) {
             speedUnit.setTextColor(secondary);
+        }
+
+        // Surfaces : cartes et boutons suivent le thème.
+        int cardRes = light ? R.drawable.card_bg_light : R.drawable.card_bg;
+        int btnRes = light ? R.drawable.btn_bg_light : R.drawable.btn_bg;
+        findViewById(R.id.trip_card).setBackgroundResource(cardRes);
+        findViewById(R.id.music_card).setBackgroundResource(cardRes);
+        int[] plainButtons = {R.id.btn_gps_app, R.id.btn_city, R.id.btn_music_perm, R.id.btn_resume};
+        for (int id : plainButtons) {
+            findViewById(id).setBackgroundResource(btnRes);
+        }
+        setText(R.id.trip_line1, primary);
+        setText(R.id.trip_line2, secondary);
+        setText(R.id.trip_line3, accent);
+        setText(R.id.music_title, primary);
+        setText(R.id.music_artist, secondary);
+        setText(R.id.music_hint, accent);
+
+        // Icônes : rail + volume + assistant.
+        updateRailSelection();
+        int iconTint = Color.parseColor(light ? "#2A343D" : "#F5F7FA");
+        int[] icons = {R.id.btn_vol_down, R.id.btn_vol_up, R.id.btn_assist};
+        for (int id : icons) {
+            View view = findViewById(id);
+            if (view instanceof ImageView) {
+                ((ImageView) view).setColorFilter(iconTint);
+            }
+        }
+        if (onThemeChanged != null) {
+            onThemeChanged.run();
+        }
+    }
+
+    private void setText(int id, int color) {
+        View view = findViewById(id);
+        if (view instanceof TextView) {
+            ((TextView) view).setTextColor(color);
         }
     }
 

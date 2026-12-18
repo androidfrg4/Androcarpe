@@ -15,10 +15,19 @@ public class AppsAdapter extends BaseAdapter {
 
     private final List<AppInfo> apps;
     private final LayoutInflater inflater;
+    private int labelColor = 0xFFF5F7FA;
 
     public AppsAdapter(Context context, List<AppInfo> apps) {
         this.apps = apps;
         this.inflater = LayoutInflater.from(context);
+    }
+
+    /** Couleur des libellés, synchronisée avec le thème. */
+    public void setLabelColor(int color) {
+        if (labelColor != color) {
+            labelColor = color;
+            notifyDataSetChanged();
+        }
     }
 
     @Override
@@ -47,6 +56,7 @@ public class AppsAdapter extends BaseAdapter {
         TextView label = view.findViewById(R.id.app_label);
         icon.setImageDrawable(app.icon);
         label.setText(app.label);
+        label.setTextColor(labelColor);
         return view;
     }
 }

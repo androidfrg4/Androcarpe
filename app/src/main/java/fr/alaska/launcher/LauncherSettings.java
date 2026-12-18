@@ -229,11 +229,15 @@ public abstract class LauncherSettings extends LauncherMedia {
     }
 
     private void markSelected(List<Button> buttons, String currentValue) {
+        boolean light = isLightTheme();
         for (Button button : buttons) {
             Object value = button.getTag();
             boolean selected = value != null && value.equals(currentValue);
-            button.setBackgroundColor(Color.parseColor(selected ? "#2A6F8F" : "#1F262B"));
-            button.setTextColor(Color.parseColor(selected ? "#FFFFFF" : "#9AA3AB"));
+            button.setBackgroundResource(selected
+                    ? R.drawable.btn_bg_accent
+                    : (light ? R.drawable.btn_bg_light : R.drawable.btn_bg));
+            button.setTextColor(Color.parseColor(selected ? "#FFFFFF"
+                    : (light ? "#4A555E" : "#9AA3AB")));
         }
     }
 

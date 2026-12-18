@@ -346,6 +346,13 @@ public class MainActivity extends LauncherSettings {
     private void setupApps() {
         GridView grid = findViewById(R.id.grid);
         appsAdapter = new AppsAdapter(this, apps);
+        appsAdapter.setLabelColor(isLightTheme() ? 0xFF10151A : 0xFFF5F7FA);
+        onThemeChanged = new Runnable() {
+            @Override
+            public void run() {
+                appsAdapter.setLabelColor(isLightTheme() ? 0xFF10151A : 0xFFF5F7FA);
+            }
+        };
         grid.setAdapter(appsAdapter);
         grid.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
             @Override
