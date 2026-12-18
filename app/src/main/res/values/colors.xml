@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0A0F1E</color>
+    <color name="rail_bg">#0E1430</color>
+    <color name="card_bg">#141B33</color>
+    <color name="btn_bg">#1A2242</color>
+    <color name="card_stroke">#273359</color>
+    <color name="accent">#4D7CFE</color>
+    <color name="accent_deep">#2B4FD8</color>
+    <color name="text_primary">#F2F5FF</color>
+    <color name="text_secondary">#8B94B8</color>
+</resources>

@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cache debug keystore (signature stable entre les builds)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: alaska-debug-keystore-v1
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.5'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Install instructions
+        run: |
+          {
+            echo "## APK prêt à installer"
+            echo ""
+            echo "Téléchargez l'artefact **Androcarpe-debug-apk** ci-dessus (section Artifacts)."
+            echo ""
+            echo "Installation sur l'autoradio :"
+            echo '```bash'
+            echo "adb connect <ip-autoradio>:5555"
+            echo "adb install app-debug.apk"
+            echo '```'
+            echo "ou copiez-le sur clé USB, ouvrez-le dans le gestionnaire de fichiers de l'autoradio,"
+            echo "puis Accueil → Androcarpe → Toujours."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Androcarpe-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 90

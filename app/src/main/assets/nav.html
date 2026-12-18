@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Alaska — Carte satellite</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0B0D10; }
+  #map { width: 100%; height: 100%; background: #0B0D10; }
+  #follow { position: fixed; right: 12px; bottom: 16px; z-index: 1000;
+            background: #1F262B; color: #F5F7FA; border: none; border-radius: 10px;
+            padding: 10px 14px; font: 13px sans-serif; }
+  #follow.on { background: #2A6F8F; color: #fff; }
+  #hint { position: fixed; left: 12px; bottom: 14px; z-index: 1000; color: #9AA3AB;
+          background: rgba(11,13,16,.72); border-radius: 8px; padding: 6px 10px;
+          font: 11px sans-serif; }
+  #speed { position: fixed; right: 12px; top: 12px; z-index: 1000; color: #F5F7FA;
+           background: rgba(11,13,16,.72); border-radius: 10px; padding: 8px 12px;
+           font: bold 16px sans-serif; }
+  .me { background: #2A6F8F; border: 3px solid #E9EDEF; border-radius: 50%;
+        width: 18px; height: 18px; box-shadow: 0 0 0 2px rgba(42,111,143,.5); }
+  .attribution a { color: #6aa7c4 !important; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="speed">-- km/h</div>
+<div id="hint">Appui long sur la carte : itinéraire jusqu'à ce point (Internet requis)</div>
+<button id="follow" class="on">Suivi : activé</button>
+<script src="leaflet.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // Imagerie satellite Esri World Imagery (usage libre avec attribution).
+  var satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 18, attribution: "Imagerie &copy; Esri, Maxar, Earthstar Geographics" });
+  var labels = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 18 });
+
+  var map = L.map("map", { zoomControl: true, attributionControl: true });
+  map.setView([46.6, 2.4], 6);
+  satellite.addTo(map);
+  labels.addTo(map);
+
+  var me = L.marker([46.6, 2.4], {
+    icon: L.divIcon({ className: "", html: "<div class='me'></div>", iconSize: [18, 18] })
+  }).addTo(map);
+  me.bindTooltip("Ma position");
+
+  var route = null;
+  var follow = true;
+  var last = null;
+
+  var followButton = document.getElementById("follow");
+  followButton.addEventListener("click", function () {
+    follow = !follow;
+    followButton.textContent = follow ? "Suivi : activé" : "Suivi : désactivé";
+    followButton.className = follow ? "on" : "";
+    if (follow && last) {
+      map.setView([last.lat, last.lon], Math.max(map.getZoom(), 16));
+    }
+  });
+
+  // Position GPS envoyée par Android
+  window.updateGps = function (lat, lon, kmh) {
+    last = { lat: lat, lon: lon };
+    me.setLatLng([lat, lon]);
+    document.getElementById("speed").textContent = kmh + " km/h";
+    if (follow) {
+      map.setView([lat, lon], Math.max(map.getZoom(), 16), { animate: true });
+    }
+  };
+
+  // Itinéraire : appui long = destination, trajet calculé par OSRM.
+  map.on("contextmenu", function (e) {
+    if (!last) {
+      alert("Position GPS inconnue : activez le GPS puis réessayez.");
+      return;
+    }
+    fetchRoute(last.lat, last.lon, e.latlng.lat, e.latlng.lng);
+  });
+
+  function fetchRoute(fromLat, fromLon, toLat, toLon) {
+    var url = "https://router.project-osrm.org/route/v1/driving/"
+      + fromLon + "," + fromLat + ";" + toLon + "," + toLat
+      + "?overview=full&geometries=geojson";
+    fetch(url)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.code !== "Ok" || !data.routes || !data.routes.length) {
+          alert("Itinéraire introuvable.");
+          return;
+        }
+        var routeData = data.routes[0];
+        if (route) { map.removeLayer(route); }
+        route = L.geoJSON(routeData.geometry, {
+          style: { color: "#2A6F8F", weight: 6, opacity: 0.9 }
+        }).addTo(map);
+        var minutes = Math.round(routeData.duration / 60);
+        var kilometers = (routeData.distance / 1000).toFixed(1);
+        route.bindTooltip(minutes + " min — " + kilometers + " km", { permanent: false });
+        map.fitBounds(route.getBounds(), { padding: [40, 40] });
+      })
+      .catch(function () {
+        alert("Calcul de l'itinéraire impossible (Internet requis).");
+      });
+  }
+
+  // Prévient Android que la carte est prête
+  setTimeout(function () {
+    if (window.AlaskaNav && window.AlaskaNav.ready) { window.AlaskaNav.ready(); }
+  }, 300);
+})();
+</script>
+</body>
+</html>

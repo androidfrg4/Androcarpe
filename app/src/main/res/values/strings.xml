@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Alaska</string>
+    <string name="app_icon">Icône de l\'application</string>
+    <string name="dash">--</string>
+    <string name="kmh">km/h</string>
+
+    <string name="rail_home">Accueil</string>
+    <string name="rail_veh">Véhicule</string>
+    <string name="rail_nav">Carte satellite</string>
+    <string name="rail_apps">Applications</string>
+    <string name="rail_settings">Réglages</string>
+    <string name="rail_about">À propos</string>
+
+    <string name="pill_nav">Navigation</string>
+    <string name="pill_apps">Applications</string>
+    <string name="pill_settings">Réglages</string>
+
+    <string name="veh_lbl_ext">Extérieur</string>
+    <string name="veh_lbl_batt">Batterie</string>
+    <string name="veh_lbl_trip">Trajet</string>
+    <string name="veh_lbl_speed">Vitesse</string>
+    <string name="veh_lbl_alt">Altitude</string>
+    <string name="veh_lbl_cap">Cap</string>
+    <string name="veh_update">Mis à jour %1$s</string>
+
+    <string name="dock_pin">Épingler dans le rail</string>
+    <string name="dock_place">Place %1$d</string>
+    <string name="dock_empty">Vide — touchez pour ajouter une appli</string>
+    <string name="dock_pinned">Appli épinglée dans le rail</string>
+    <string name="app_info">Infos appli</string>
+
+    <string name="nav_open">Navigation</string>
+    <string name="nav_none">Aucune application GPS installée. Choisissez-la dans Réglages, ou utilisez la carte satellite.</string>
+    <string name="app_not_launchable">Application indisponible</string>
+
+    <string name="music_none">Aucune musique en cours</string>
+    <string name="music_hint">Autorisez l\'accès aux notifications dans Réglages</string>
+    <string name="music_permission_needed">Autorisez l\'accès aux notifications</string>
+    <string name="music_cover">Pochette</string>
+    <string name="music_prev">Précédent</string>
+    <string name="music_play">Lecture / Pause</string>
+    <string name="music_next">Suivant</string>
+    <string name="music_perm_help">Musique : ouvrez « Autorisation musique », cherchez Alaska dans la liste et activez-la. Les titres, pochettes et contrôles apparaîtront ensuite automatiquement.</string>
+
+    <string name="section_car">Couleur de la voiture</string>
+    <string name="section_quality">Qualité 3D</string>
+    <string name="section_theme">Thème</string>
+    <string name="section_saver">Écran de veille</string>
+    <string name="section_extras">Navigation, météo et musique</string>
+
+    <string name="color_slate">Gris ardoise</string>
+    <string name="color_black">Noir</string>
+    <string name="color_white">Blanc</string>
+    <string name="color_red">Rouge</string>
+    <string name="color_blue">Bleu nuit</string>
+
+    <string name="quality_high">Haute (30 i/s)</string>
+    <string name="quality_low">Basse (24 i/s)</string>
+
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_auto">Auto jour/nuit</string>
+
+    <string name="trip_dist_none">0,0 km · 0 min</string>
+    <string name="trip_reset">Ordinateur de bord remis à zéro</string>
+    <string name="trip_accel_none">0–100 km/h : --</string>
+    <string name="trip_card">Ordinateur de bord</string>
+
+    <string name="vol_up">Volume +</string>
+    <string name="vol_down">Volume -</string>
+
+    <string name="saver_off">Jamais</string>
+    <string name="saver_1">1 min</string>
+    <string name="saver_5">5 min</string>
+    <string name="saver_10">10 min</string>
+
+    <string name="setting_gps_none">App GPS : non choisie</string>
+    <string name="setting_gps_set">App GPS : %1$s</string>
+    <string name="setting_gps_dialog">Choisir l\'application GPS</string>
+    <string name="setting_city_none">Ville météo : aucune</string>
+    <string name="setting_city_set">Ville météo : %1$s</string>
+    <string name="setting_city_dialog">Ville de secours pour la météo</string>
+    <string name="setting_city_hint">Ex. : Lyon</string>
+    <string name="setting_music_perm">Autorisation musique</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Annuler</string>
+
+    <string name="assist_btn">Assistant vocal</string>
+    <string name="assist_none">Aucun assistant vocal disponible</string>
+    <string name="conn_bt">BT</string>
+    <string name="section_units">Unités et musique</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="resume_on">Reprise musique : oui</string>
+    <string name="resume_off">Reprise musique : non</string>
+    <string name="theme_is_auto">Thème : auto</string>
+    <string name="theme_is_light">Thème : clair</string>
+    <string name="theme_is_dark">Thème : sombre</string>
+    <string name="trip_accel_mph">0–62 mph : %.2f s</string>
+
+    <string name="about_text">&lt;b&gt;%1$s %2$s&lt;/b&gt;\\n\\nVéhicule : %3$s\\nAutoradio : %4$s\\nAndroid : %5$s\\n\\nVoiture 3D recréée en code, moteur three.js (licence MIT).\\nCarte : imagerie satellite Esri World Imagery, itinéraires OSRM, carte Leaflet (licence BSD-2).\\nMétéo : Open-Meteo (sans clé d\'API).\\nOrdinateur de bord, 0-100 km/h et barre musique inspirés des launchers auto open-source Open Launcher (MIT) et Dashwheel.\\n\\nToutes les données affichées (heure, GPS, météo, musique) sont réelles : en l\'absence de donnée, « -- » s\'affiche.</string>
+</resources>
