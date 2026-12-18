@@ -21,7 +21,7 @@ FILL = np.array([-6.0, 3.0, -4.0]); FILL /= np.linalg.norm(FILL)
 SKY = np.array([0.80, 0.87, 0.92]); GND = np.array([0.05, 0.065, 0.08])
 
 MATS = {
-    'glass':     dict(base=(0.050, 0.062, 0.078), kamb=.55, kkey=.95, kfill=.55, spec=0.95, shin=120),
+    'glass':     dict(base=(0.095, 0.115, 0.140), kamb=.70, kkey=.85, kfill=.55, spec=0.95, shin=120),
     'black':     dict(base=(0.035, 0.035, 0.042), kamb=1.0, kkey=1.0, kfill=.45, spec=0.28, shin=30),
     'plastic':   dict(base=(0.130, 0.130, 0.140), kamb=1.0, kkey=1.0, kfill=.50, spec=0.10, shin=12),
     'chrome':    dict(base=(0.72, 0.74, 0.78),   kamb=.85, kkey=1.15, kfill=.85, spec=1.05, shin=140),
@@ -35,6 +35,8 @@ MATS = {
     'under':     dict(base=(0.060, 0.060, 0.068), kamb=1.0, kkey=1.0, kfill=.5, spec=0.0, shin=4),
     'grille':    dict(base=(0.070, 0.070, 0.080), kamb=1.0, kkey=1.0, kfill=.5, spec=0.25, shin=30),
     'plate':     dict(base=(0.88, 0.88, 0.84),   kamb=1.0, kkey=1.0, kfill=.5, spec=0.15, shin=10, emis=(0.10, 0.10, 0.09)),
+    'plate_y':   dict(base=(0.82, 0.66, 0.10),   kamb=1.0, kkey=1.0, kfill=.5, spec=0.15, shin=10, emis=(0.10, 0.085, 0.015)),
+    'smoke':     dict(base=(0.155, 0.045, 0.055), kamb=1.0, kkey=1.0, kfill=.55, spec=0.50, shin=70),
 }
 BODY_COLORS = {
     'slate': (0x4A, 0x5A, 0x62),
@@ -85,7 +87,7 @@ CABIN_Z = (-1.06, 0.30)         # vitrages latéraux + toit
 HATCH_Z = (-1.87, -1.06)        # lunette arrière
 PILLAR_A = (0.28, 0.50)         # montant A (noir)
 PILLAR_B = (-0.20, -0.12)       # montant B (noir)
-PILLAR_C = (-1.06, -0.70)       # montant C (peint, épais)
+PILLAR_C = (-1.06, -0.90)       # montant C (peint, fenêtre de quart devant)
 
 
 def belt(z):
@@ -344,7 +346,7 @@ def build_greenhouse():
                              [(0.755, y_b), (xglass(y_e, y_b), y_e), (0.0, y_e + 0.006)]))
         else:
             frac = (HATCH_Z[1] - z) / (HATCH_Z[1] - HATCH_Z[0])
-            y_gb = y_b + frac * ((t - 0.03) - y_b)
+            y_gb = y_b + frac * 0.30 * ((t - 0.06) - y_b)
             y_e = t
             stations.append((z, 'hatch',
                              [(0.755, y_b), (xglass(y_gb, y_b), y_gb),
@@ -466,17 +468,45 @@ def build_front():
 def build_rear():
     zr = -2.035
     zb = -2.075
+    # blocs de feux fumés plaqués sur le flanc (ils enveloppent l'aile)
     for side in (1, -1):
-        add_flat_quad('red', [0.47 * side, 0.75, zr], [0.83 * side, 0.75, zr],
+        add_flat_quad('smoke', [0.47 * side, 0.75, zr], [0.83 * side, 0.75, zr],
                       [0.83 * side, 0.90, zr], [0.47 * side, 0.90, zr], [0, 0, -1], both=False)
         add_flat_quad('amber', [0.50 * side, 0.69, zr], [0.62 * side, 0.69, zr],
                       [0.62 * side, 0.75, zr], [0.50 * side, 0.75, zr], [0, 0, -1], both=False)
         add_flat_quad('white_l', [0.62 * side, 0.69, zr], [0.752 * side, 0.69, zr],
                       [0.752 * side, 0.75, zr], [0.62 * side, 0.75, zr], [0, 0, -1], both=False)
+    # bandeau rouge entre les feux
+    add_flat_quad('red', [-0.47, 0.79, zr], [0.47, 0.79, zr], [0.47, 0.87, zr], [-0.47, 0.87, zr],
+                  [0, 0, -1], both=False)
     add_badge(zr - 0.008, 0.80, 0.055, -1)
+    # lettres GOLF (chrome, à gauche du badge)
+    GLYPHS = {
+        'G': [(0, 0, 0, 1), (0, 1, 1, 1), (1, 0.45, 1, 1), (0.45, 0.45, 1, 0.45)],
+        'O': [(0, 0, 0, 1), (1, 0, 1, 1), (0, 1, 1, 1), (0, 0, 1, 0)],
+        'L': [(0, 0, 0, 1), (0, 0, 1, 0)],
+        'F': [(0, 0, 0, 1), (0, 1, 1, 1), (0, 0.5, 0.9, 0.5)],
+    }
+    lw = 0.007
+    for k, ch in enumerate('GOLF'):
+        gx, gy, gw, gh = -0.36 + k * 0.055, 0.742, 0.034, 0.036
+        for (ax, ay, bx, by) in GLYPHS[ch]:
+            if abs(ax - bx) < 1e-9:
+                add_flat_quad('chrome', [gx + ax * gw - lw / 2, gy + ay * gh, zr - 0.004],
+                              [gx + ax * gw + lw / 2, gy + ay * gh, zr - 0.004],
+                              [gx + ax * gw + lw / 2, gy + by * gh, zr - 0.004],
+                              [gx + ax * gw - lw / 2, gy + by * gh, zr - 0.004],
+                              [0, 0, -1], both=False)
+            else:
+                add_flat_quad('chrome', [gx + ax * gw, gy + ay * gh - lw / 2, zr - 0.004],
+                              [gx + bx * gw, gy + by * gh - lw / 2, zr - 0.004],
+                              [gx + bx * gw, gy + by * gh + lw / 2, zr - 0.004],
+                              [gx + ax * gw, gy + ay * gh + lw / 2, zr - 0.004],
+                              [0, 0, -1], both=False)
+    # logement noir + plaque jaune française
     add_flat_quad('black', [-0.30, 0.385, zb + 0.001], [0.30, 0.385, zb + 0.001],
                   [0.30, 0.535, zb + 0.001], [-0.30, 0.535, zb + 0.001], [0, 0, -1], both=False)
-    add_flat_quad('plate', [-0.26, 0.40, zb - 0.003], [0.26, 0.40, zb - 0.003],
+    add_flat_quad('plate_y', [-0.26, 0.40, zb - 0.003], [0.26, 0.40, zb - 0.003],
                   [0.26, 0.51, zb - 0.003], [-0.26, 0.51, zb - 0.003], [0, 0, -1], both=False)
     add_box('black', -0.15, 0.15, 1.00, 1.06, -1.965, -1.935)
     # échappement
@@ -515,6 +545,23 @@ def build_bumpers():
 
 
 def build_sides():
+    # baguette chromée sur l'épaule, restreinte aux portières
+    for side in (1, -1):
+        n_seg = 16
+        for i in range(n_seg):
+            za = 0.45 + (-1.06 - 0.45) * i / n_seg
+            zb_ = 0.45 + (-1.06 - 0.45) * (i + 1) / n_seg
+            ya0, ya1 = belt(za) - 0.045, belt(za) - 0.015
+            yb0, yb1 = belt(zb_) - 0.045, belt(zb_) - 0.015
+            add_flat_quad('chrome', [0.838 * side, ya0, za], [0.838 * side, yb0, zb_],
+                          [0.838 * side, yb1, zb_], [0.838 * side, ya1, za],
+                          [side, 0, 0], both=False)
+    # joints de portes (limites en hauteur pour ne pas couper les ailes)
+    for side in (1, -1):
+        x = 0.8695 * side
+        for zc, y0, y1 in ((0.42, 0.44, 0.78), (-0.33, 0.42, 0.93), (-1.06, 0.42, 0.93)):
+            add_flat_quad('under', [x, y0, zc - 0.003], [x, y0, zc + 0.003],
+                          [x, y1, zc + 0.003], [x, y1, zc - 0.003], [side, 0, 0], both=False)
     # baguettes de porte
     for side in (1, -1):
         x = 0.874 * side
@@ -535,6 +582,23 @@ def build_sides():
     add_box('black', -0.006, 0.006, 1.44, 1.62, -1.056, -1.044)
 
 
+def build_interior():
+    # plancher, tableau de bord, sièges (visibles à travers les vitrages)
+    add_box('plastic', -0.66, 0.66, 0.42, 0.48, -1.00, 0.25)
+    add_box('black', -0.62, 0.62, 0.78, 0.96, 0.02, 0.30)
+    for side in (1, -1):
+        x0, x1 = (0.02, 0.38) if side > 0 else (-0.38, -0.02)
+        add_box('plastic', x0, x1, 0.55, 0.68, -0.35, -0.02)
+        add_box('plastic', x0, x1, 0.68, 1.02, -0.52, -0.36)
+    add_box('plastic', -0.55, 0.55, 0.55, 0.66, -1.00, -0.72)
+    add_box('plastic', -0.55, 0.55, 0.66, 0.94, -1.12, -1.00)
+
+
+def build_wiper():
+    add_box('black', -0.46, -0.42, 0.895, 0.912, 0.70, 0.80)
+    add_box('black', 0.06, 0.10, 0.895, 0.912, 0.70, 0.79)
+
+
 def build_scene():
     global V_OFFSET
     V_OFFSET = 0
@@ -549,6 +613,8 @@ def build_scene():
     build_rear()
     build_bumpers()
     build_sides()
+    build_interior()
+    build_wiper()
     flush_stores()
 
 
@@ -574,7 +640,7 @@ F, R, U = view_basis()
 DEBUG_MAT = None
 MAT_IDS = {'glass': 2, 'black': 3, 'tire': 4, 'rim': 5, 'lens': 6, 'red': 7,
            'chrome': 8, 'grille': 9, 'reflector': 10, 'amber': 11, 'white_l': 12,
-           'plate': 13, 'under': 14, 'plastic': 15}
+           'plate': 13, 'under': 14, 'plastic': 15, 'plate_y': 16, 'smoke': 17}
 
 def render_angle(angle_deg):
     """Rend un angle : img (hors carrosserie), diff & spec (carrosserie), masque."""
@@ -586,6 +652,7 @@ def render_angle(angle_deg):
     spec = np.zeros((H, W), dtype=np.float32)
     mask = np.zeros((H, W), dtype=bool)
     car = np.zeros((H, W), dtype=bool)
+    det = np.zeros((H, W), dtype=bool)
     zbuf = np.full((H, W), 1e9, dtype=np.float32)
     dbg = np.zeros((H, W), dtype=np.int32) if DEBUG_MAT is not None else None
 
@@ -659,13 +726,15 @@ def render_angle(angle_deg):
             sub_z[upd] = zpix[upd]
             car[miny:maxy, minx:maxx][upd] = True
             if is_body:
-                diff[miny:maxy, minx:maxx][upd] = 0.42 * hmean + 0.95 * ndl + 0.34 * ndf
+                wrap = 0.16 * max(0.0, float(np.dot(n, vdir)))
+                diff[miny:maxy, minx:maxx][upd] = 0.42 * hmean + 0.95 * ndl + 0.34 * ndf + wrap
                 fres = (1.0 - abs(float(np.dot(n, vdir)))) ** 3
                 spec[miny:maxy, minx:maxx][upd] = spc + fres * 0.16
                 mask[miny:maxy, minx:maxx][upd] = True
                 if dbg is not None:
                     dbg[miny:maxy, minx:maxx][upd] = 1
             else:
+                det[miny:maxy, minx:maxx][upd] = True
                 light = m['kamb'] * hmean * 0.85 + m['kkey'] * ndl * 0.9 + m['kfill'] * ndf * 0.35
                 col = base * np.float32(light) + np.float32(spc)
                 if emis is not None:
@@ -675,7 +744,7 @@ def render_angle(angle_deg):
                     dbg[miny:maxy, minx:maxx][upd] = MAT_IDS.get(mat_name, 0)
     if dbg is not None:
         DEBUG_MAT[:] = dbg
-    return img, diff, spec, mask, car
+    return img, diff, spec, mask, car, det
 
 
 def background():
@@ -694,7 +763,7 @@ BG = None
 SHADOW = None
 
 
-def composite(img, diff, spec, mask, car):
+def composite(img, diff, spec, mask, car, det):
     global BG, SHADOW
     if BG is None:
         BG = background()
@@ -705,8 +774,9 @@ def composite(img, diff, spec, mask, car):
         SHADOW = np.clip(1 - d, 0, 1) ** 1.6 * 0.45
     out = BG.copy()
     body = np.clip(BODY * diff[:, :, None] + spec[:, :, None], 0, 1)
-    out[mask] = body[mask]
-    out[car] = img[car]
+    out[det] = img[det]
+    rest = car & ~det
+    out[rest] = body[rest]
     out = out * (1 - SHADOW[:, :, None])[:, :, 0][:, :, None]
     return (np.clip(out, 0, 1) * 255).astype(np.uint8)
 
@@ -720,9 +790,9 @@ def main():
     if mode == 'test':
         ang = int(sys.argv[2]) if len(sys.argv) > 2 else 20
         BODY = np.ones((H, W, 3), dtype=np.float32) * np.array([0x4A, 0x5A, 0x62], np.float32) / 255.0
-        img, diff, spec, mask, car = render_angle(ang)
+        img, diff, spec, mask, car, det = render_angle(ang)
         os.makedirs('/tmp/car_frames_test', exist_ok=True)
-        Image.fromarray(composite(img, diff, spec, mask, car)).save('/tmp/car_frames_test/frame_%d.png' % ang)
+        Image.fromarray(composite(img, diff, spec, mask, car, det)).save('/tmp/car_frames_test/frame_%d.png' % ang)
         n_tris = sum(len(m[1]) for m in MESH)
         print('test OK, triangles=%d' % n_tris)
         return
@@ -731,12 +801,12 @@ def main():
     out_root = os.path.normpath(out_root)
     os.makedirs(out_root, exist_ok=True)
     for i in range(lo, hi + 1):
-        img, diff, spec, mask, car = render_angle(i * 360.0 / N_FRAMES)
+        img, diff, spec, mask, car, det = render_angle(i * 360.0 / N_FRAMES)
         for key, rgb in BODY_COLORS.items():
             BODY = np.ones((H, W, 3), dtype=np.float32) * np.array(rgb, np.float32) / 255.0
             d = os.path.join(out_root, key)
             os.makedirs(d, exist_ok=True)
-            Image.fromarray(composite(img, diff, spec, mask, car)).save(
+            Image.fromarray(composite(img, diff, spec, mask, car, det)).save(
                 os.path.join(d, 'f%02d.webp' % i), quality=82, method=4)
         ys, xs = np.where(mask)
         print('angle %d OK bbox x[%d..%d] y[%d..%d]' %
