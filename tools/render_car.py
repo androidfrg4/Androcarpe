@@ -13,15 +13,18 @@ import numpy as np
 from PIL import Image
 
 W, H = 1024, 600
+SS = 2                    # super-échantillonnage : rendu en SS× puis réduction LANCZOS
+RW, RH = W * SS, H * SS
 CAM_POS = np.array([5.85, 1.90, 5.85])
 CAM_TGT = np.array([0.0, 0.70, 0.0])
 FOV = 35 * math.pi / 180
 KEY = np.array([4.0, 8.0, 2.5]); KEY /= np.linalg.norm(KEY)
 FILL = np.array([-6.0, 3.0, -4.0]); FILL /= np.linalg.norm(FILL)
-SKY = np.array([0.80, 0.87, 0.92]); GND = np.array([0.05, 0.065, 0.08])
+SOFT = np.array([0.5, 6.5, 0.8]); SOFT /= np.linalg.norm(SOFT)
+SKY = np.array([0.82, 0.88, 0.93]); GND = np.array([0.11, 0.12, 0.135])
 
 MATS = {
-    'glass':     dict(base=(0.095, 0.115, 0.140), kamb=.70, kkey=.85, kfill=.55, spec=0.95, shin=120),
+    'glass':     dict(base=(0.215, 0.255, 0.305), kamb=.78, kkey=.85, kfill=.60, spec=0.95, shin=120),
     'black':     dict(base=(0.035, 0.035, 0.042), kamb=1.0, kkey=1.0, kfill=.45, spec=0.28, shin=30),
     'plastic':   dict(base=(0.130, 0.130, 0.140), kamb=1.0, kkey=1.0, kfill=.50, spec=0.10, shin=12),
     'chrome':    dict(base=(0.72, 0.74, 0.78),   kamb=.85, kkey=1.15, kfill=.85, spec=1.05, shin=140),
@@ -377,6 +380,9 @@ def build_greenhouse():
             else:  # hatch
                 mat, target = ('paint', s) if j == 0 else ('glass', g)
             n = quad_normal(A, B, C)
+            if kind0 == 'cabin' and kind1 == 'cabin' and j == 0 and mat in ('black', 'paint'):
+                off = np.array([0.006, 0.0025, 0.0])
+                A, B, C, D = A + off, B + off, C + off, D + off
             push_quad(target, A, B, C, D, n, n, n, n, mat, both=True)
             # liseré noir autour des vitrages latéraux
             if (kind0 == 'cabin' or kind1 == 'cabin') and j == 0 and mat == 'glass':
@@ -468,16 +474,16 @@ def build_front():
 def build_rear():
     zr = -2.035
     zb = -2.075
-    # blocs de feux fumés plaqués sur le flanc (ils enveloppent l'aile)
+    # blocs de feux fumés plaqués sur la face arrière (largeur de caisse en z=-2.03 : 0,76 m)
     for side in (1, -1):
-        add_flat_quad('smoke', [0.47 * side, 0.75, zr], [0.83 * side, 0.75, zr],
-                      [0.83 * side, 0.90, zr], [0.47 * side, 0.90, zr], [0, 0, -1], both=False)
-        add_flat_quad('amber', [0.50 * side, 0.69, zr], [0.62 * side, 0.69, zr],
-                      [0.62 * side, 0.75, zr], [0.50 * side, 0.75, zr], [0, 0, -1], both=False)
-        add_flat_quad('white_l', [0.62 * side, 0.69, zr], [0.752 * side, 0.69, zr],
-                      [0.752 * side, 0.75, zr], [0.62 * side, 0.75, zr], [0, 0, -1], both=False)
+        add_flat_quad('smoke', [0.44 * side, 0.75, zr], [0.752 * side, 0.75, zr],
+                      [0.752 * side, 0.90, zr], [0.44 * side, 0.90, zr], [0, 0, -1], both=False)
+        add_flat_quad('amber', [0.47 * side, 0.69, zr], [0.60 * side, 0.69, zr],
+                      [0.60 * side, 0.75, zr], [0.47 * side, 0.75, zr], [0, 0, -1], both=False)
+        add_flat_quad('white_l', [0.60 * side, 0.69, zr], [0.748 * side, 0.69, zr],
+                      [0.748 * side, 0.75, zr], [0.60 * side, 0.75, zr], [0, 0, -1], both=False)
     # bandeau rouge entre les feux
-    add_flat_quad('red', [-0.47, 0.79, zr], [0.47, 0.79, zr], [0.47, 0.87, zr], [-0.47, 0.87, zr],
+    add_flat_quad('red', [-0.44, 0.79, zr], [0.44, 0.79, zr], [0.44, 0.87, zr], [-0.44, 0.87, zr],
                   [0, 0, -1], both=False)
     add_badge(zr - 0.008, 0.80, 0.055, -1)
     # lettres GOLF (chrome, à gauche du badge)
@@ -572,10 +578,10 @@ def build_sides():
             add_flat_quad('chrome', [x + 0.004 * side, 0.852, zc], [x + 0.004 * side, 0.852, zc + 0.13],
                           [x + 0.004 * side, 0.878, zc + 0.13], [x + 0.004 * side, 0.878, zc],
                           [side, 0, 0], both=False)
-    # rétroviseurs
+    # rétroviseurs : ancrés dans l'épaule de caisse (plus de flottement)
     for side in (1, -1):
         s = side
-        add_box('black', 0.79 * s, 0.93 * s, 0.99, 1.05, 0.50, 0.62)
+        add_box('black', 0.80 * s, 0.93 * s, 0.87, 1.05, 0.50, 0.62)
         add_box('paint', 0.90 * s, 0.935 * s, 1.0, 1.045, 0.51, 0.61)
     # antenne de toit
     add_disc('black', [0.0, 1.44, -1.05], 0.02, 8, axis='y')
@@ -647,14 +653,14 @@ def render_angle(angle_deg):
     build_scene()
     a = math.radians(angle_deg)
     c, s = math.cos(a), math.sin(a)
-    img = np.zeros((H, W, 3), dtype=np.float32)
-    diff = np.zeros((H, W), dtype=np.float32)
-    spec = np.zeros((H, W), dtype=np.float32)
-    mask = np.zeros((H, W), dtype=bool)
-    car = np.zeros((H, W), dtype=bool)
-    det = np.zeros((H, W), dtype=bool)
-    zbuf = np.full((H, W), 1e9, dtype=np.float32)
-    dbg = np.zeros((H, W), dtype=np.int32) if DEBUG_MAT is not None else None
+    img = np.zeros((RH, RW, 3), dtype=np.float32)
+    diff = np.zeros((RH, RW), dtype=np.float32)
+    spec = np.zeros((RH, RW), dtype=np.float32)
+    mask = np.zeros((RH, RW), dtype=bool)
+    car = np.zeros((RH, RW), dtype=bool)
+    det = np.zeros((RH, RW), dtype=bool)
+    zbuf = np.full((RH, RW), 1e9, dtype=np.float32)
+    dbg = np.zeros((RH, RW), dtype=np.int32) if DEBUG_MAT is not None else None
 
     all_v = np.vstack([m[0] for m in MESH])
     world = all_v.copy()
@@ -665,8 +671,8 @@ def render_angle(angle_deg):
     yv = rel @ U
     zv = rel @ F
     ok = zv > 0.05
-    sx = (xv / (zv * TANF) + 1) * 0.5 * W
-    sy = (1 - (yv / (zv * TANF)) / ASPECT) * 0.5 * H
+    sx = (xv / (zv * TANF) + 1) * 0.5 * RW
+    sy = (1 - (yv / (zv * TANF)) * ASPECT) * 0.5 * RH
 
     hemi_of = lambda n: GND + (SKY - GND) * (n[1] * 0.5 + 0.5)
 
@@ -678,9 +684,9 @@ def render_angle(angle_deg):
                 continue
             x0, y0, x1, y1, x2, y2 = sx[i0], sy[i0], sx[i1], sy[i1], sx[i2], sy[i2]
             minx = max(int(min(x0, x1, x2)), 0)
-            maxx = min(int(max(x0, x1, x2)) + 1, W)
+            maxx = min(int(max(x0, x1, x2)) + 1, RW)
             miny = max(int(min(y0, y1, y2)), 0)
-            maxy = min(int(max(y0, y1, y2)) + 1, H)
+            maxy = min(int(max(y0, y1, y2)) + 1, RH)
             if minx >= maxx or miny >= maxy:
                 continue
             area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
@@ -727,7 +733,7 @@ def render_angle(angle_deg):
             car[miny:maxy, minx:maxx][upd] = True
             if is_body:
                 wrap = 0.16 * max(0.0, float(np.dot(n, vdir)))
-                diff[miny:maxy, minx:maxx][upd] = 0.42 * hmean + 0.95 * ndl + 0.34 * ndf + wrap
+                diff[miny:maxy, minx:maxx][upd] = 0.52 * hmean + 0.95 * ndl + 0.42 * ndf + wrap
                 fres = (1.0 - abs(float(np.dot(n, vdir)))) ** 3
                 spec[miny:maxy, minx:maxx][upd] = spc + fres * 0.16
                 mask[miny:maxy, minx:maxx][upd] = True
@@ -737,6 +743,9 @@ def render_angle(angle_deg):
                 det[miny:maxy, minx:maxx][upd] = True
                 light = m['kamb'] * hmean * 0.85 + m['kkey'] * ndl * 0.9 + m['kfill'] * ndf * 0.35
                 col = base * np.float32(light) + np.float32(spc)
+                if mat_name == 'glass':
+                    soft = max(0.0, float(np.dot(n, SOFT))) ** 5
+                    col = col + np.float32(soft * 0.34)
                 if emis is not None:
                     col = col + emis * np.float32(0.9)
                 img[miny:maxy, minx:maxx][upd] = col
@@ -748,14 +757,14 @@ def render_angle(angle_deg):
 
 
 def background():
-    yy = np.linspace(0, 1, H)[:, None]
-    top = np.array([0.055, 0.075, 0.094])
-    bot = np.array([0.030, 0.038, 0.046])
+    yy = np.linspace(0, 1, RH)[:, None]
+    top = np.array([0.135, 0.155, 0.175])
+    bot = np.array([0.082, 0.092, 0.102])
     grad = top + (bot - top) * yy
-    base = np.repeat(grad[:, None, :], W, axis=1)
-    xx = np.linspace(-1, 1, W)[None, :]
+    base = np.repeat(grad[:, None, :], RW, axis=1)
+    xx = np.linspace(-1, 1, RW)[None, :]
     d = np.sqrt((xx * 1.45) ** 2 + ((yy - 0.44) * 2.3) ** 2)
-    base += (np.clip(1 - d, 0, 1) ** 2 * 0.05)[:, :, None] * np.array([0.35, 0.55, 0.65])[None, None, :]
+    base += (np.clip(1 - d, 0, 1) ** 2 * 0.08)[:, :, None] * np.array([0.35, 0.55, 0.65])[None, None, :]
     return base
 
 
@@ -768,10 +777,10 @@ def composite(img, diff, spec, mask, car, det):
     if BG is None:
         BG = background()
     if SHADOW is None:
-        xx = np.linspace(-1, 1, W)[None, :]
-        yy = np.linspace(0, 1, H)[:, None]
+        xx = np.linspace(-1, 1, RW)[None, :]
+        yy = np.linspace(0, 1, RH)[:, None]
         d = np.sqrt((xx * 0.95) ** 2 + ((yy - 0.84) * 3.6) ** 2)
-        SHADOW = np.clip(1 - d, 0, 1) ** 1.6 * 0.45
+        SHADOW = np.clip(1 - d, 0, 1) ** 1.6 * 0.55
     out = BG.copy()
     body = np.clip(BODY * diff[:, :, None] + spec[:, :, None], 0, 1)
     out[det] = img[det]
@@ -789,10 +798,11 @@ def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'test'
     if mode == 'test':
         ang = int(sys.argv[2]) if len(sys.argv) > 2 else 20
-        BODY = np.ones((H, W, 3), dtype=np.float32) * np.array([0x4A, 0x5A, 0x62], np.float32) / 255.0
+        BODY = np.ones((RH, RW, 3), dtype=np.float32) * np.array([0x4A, 0x5A, 0x62], np.float32) / 255.0
         img, diff, spec, mask, car, det = render_angle(ang)
         os.makedirs('/tmp/car_frames_test', exist_ok=True)
-        Image.fromarray(composite(img, diff, spec, mask, car, det)).save('/tmp/car_frames_test/frame_%d.png' % ang)
+        frame = Image.fromarray(composite(img, diff, spec, mask, car, det)).resize((W, H), Image.LANCZOS)
+        frame.save('/tmp/car_frames_test/frame_%d.png' % ang)
         n_tris = sum(len(m[1]) for m in MESH)
         print('test OK, triangles=%d' % n_tris)
         return
@@ -803,11 +813,11 @@ def main():
     for i in range(lo, hi + 1):
         img, diff, spec, mask, car, det = render_angle(i * 360.0 / N_FRAMES)
         for key, rgb in BODY_COLORS.items():
-            BODY = np.ones((H, W, 3), dtype=np.float32) * np.array(rgb, np.float32) / 255.0
+            BODY = np.ones((RH, RW, 3), dtype=np.float32) * np.array(rgb, np.float32) / 255.0
             d = os.path.join(out_root, key)
             os.makedirs(d, exist_ok=True)
-            Image.fromarray(composite(img, diff, spec, mask, car, det)).save(
-                os.path.join(d, 'f%02d.webp' % i), quality=82, method=4)
+            frame = Image.fromarray(composite(img, diff, spec, mask, car, det)).resize((W, H), Image.LANCZOS)
+            frame.save(os.path.join(d, 'f%02d.webp' % i), quality=82, method=4)
         ys, xs = np.where(mask)
         print('angle %d OK bbox x[%d..%d] y[%d..%d]' %
               (i, xs.min(), xs.max(), ys.min(), ys.max()), flush=True)
