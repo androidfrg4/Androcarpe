@@ -19,6 +19,9 @@ public final class ClientConfig {
     /** Véhicule du client. */
     public static final String VEHICULE = "Volkswagen Golf IV 2001";
 
+    /** Nom court du véhicule, affiché dans l'en-tête. */
+    public static final String VEHICULE_COURT = "Golf IV";
+
     /** Modèle d'autoradio cible. */
     public static final String AUTORADIO = "F9212A (1024x600)";
 

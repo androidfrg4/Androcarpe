@@ -26,7 +26,8 @@ public abstract class LauncherUi extends LauncherBase {
     protected static final int PAGE_NAV = 1;
     protected static final int PAGE_APPS = 2;
     protected static final int PAGE_SETTINGS = 3;
-    protected static final int PAGE_ABOUT = 4;
+    protected static final int PAGE_VEHICULE = 4;
+    protected static final int PAGE_ABOUT = 5;
 
     protected FrameLayout saver;
     protected TextView saverClock;
@@ -42,10 +43,23 @@ public abstract class LauncherUi extends LauncherBase {
     private TextView connInfo;
     private TextView batteryText;
     private TextView speedUnit;
+    private TextView vehName;
+    private TextView vehExt;
+    private TextView vehBatt;
+    private TextView vehTrip;
+    private TextView vehSpeed;
+    private TextView vehAlt;
+    private TextView vehCap;
+    private TextView vehUpdate;
 
     /** Rail : ids des pages, page active, et notifié quand le thème change. */
-    private static final int[] RAIL_IDS = {R.id.rail_home, R.id.rail_nav, R.id.rail_apps,
-            R.id.rail_settings, R.id.rail_about};
+    private static final int[] RAIL_IDS = {R.id.rail_home, R.id.rail_veh, R.id.rail_nav,
+            R.id.rail_apps, R.id.rail_settings, R.id.rail_about};
+    private static final int[] RAIL_PAGES = {PAGE_HOME, PAGE_VEHICULE, PAGE_NAV,
+            PAGE_APPS, PAGE_SETTINGS, PAGE_ABOUT};
+    /** Couleurs CarPlay des tuiles du rail : bleu, sarcelle, violet, rose, ardoise, vert. */
+    private static final int[] RAIL_COLORS = {0xFF3D6BFF, 0xFF1FA8A0, 0xFF7C5CFF,
+            0xFFE85D9C, 0xFF44506E, 0xFF27A668};
     private int railSelected = PAGE_HOME;
     protected Runnable onThemeChanged;
 
@@ -75,6 +89,7 @@ public abstract class LauncherUi extends LauncherBase {
             updateClock();
             updateStreet();
             updateBattery();
+            updateVehiclePage();
             maybeAutoTheme();
             main.postDelayed(this, 1000L);
         }
@@ -107,6 +122,7 @@ public abstract class LauncherUi extends LauncherBase {
         setupAssistantButton();
         setupTripCard();
         setupHeaderExtras();
+        setupPills();
 
         applyTheme();
         updateClock();
@@ -116,13 +132,45 @@ public abstract class LauncherUi extends LauncherBase {
         poke();
     }
 
-    /** Bandeau d'en-tête : rue, connexion, batterie, unité de vitesse. */
+    /** Pastilles rapides de l'accueil (Navigation / Applications / Réglages). */
+    private void setupPills() {
+        findViewById(R.id.pill_nav).setOnClickListener(new PageClick(PAGE_NAV));
+        findViewById(R.id.pill_apps).setOnClickListener(new PageClick(PAGE_APPS));
+        findViewById(R.id.pill_settings).setOnClickListener(new PageClick(PAGE_SETTINGS));
+    }
+
+    /** Bandeau d'en-tête : rue, connexion, batterie, unité de vitesse, nom du véhicule. */
     private void setupHeaderExtras() {
         streetName = findViewById(R.id.street_name);
         connInfo = findViewById(R.id.conn_info);
         batteryText = findViewById(R.id.battery);
         speedUnit = findViewById(R.id.speed_unit);
         speedUnit.setText(useMph() ? R.string.unit_mph : R.string.kmh);
+        vehName = findViewById(R.id.veh_name);
+        vehName.setText(ClientConfig.VEHICULE_COURT);
+        vehExt = findViewById(R.id.veh_ext);
+        vehBatt = findViewById(R.id.veh_batt);
+        vehTrip = findViewById(R.id.veh_trip);
+        vehSpeed = findViewById(R.id.veh_speed);
+        vehAlt = findViewById(R.id.veh_alt);
+        vehCap = findViewById(R.id.veh_cap);
+        vehUpdate = findViewById(R.id.veh_update);
+    }
+
+    /** Page Véhicule : tuiles façon Car Launcher, mises à jour depuis les mêmes données. */
+    private void updateVehiclePage() {
+        if (vehExt == null) {
+            return;
+        }
+        String desc = weatherDesc.getText().toString();
+        vehExt.setText(weatherTemp.getText() + (desc.isEmpty() ? "" : " · " + desc));
+        vehBatt.setText(batteryText.getText());
+        vehTrip.setText(tripLine1.getText());
+        vehSpeed.setText(gpsSpeed.getText() + " " + speedUnit.getText());
+        vehAlt.setText(String.format(Locale.FRANCE, "%.0f m", prefs.getFloat("trip_alt", 0f)));
+        float bearing = prefs.getFloat("trip_bearing", -1f);
+        vehCap.setText(bearing >= 0f ? cardinal(bearing) : getString(R.string.dash));
+        vehUpdate.setText(getString(R.string.veh_update, clockFormat.format(new Date())));
     }
 
     /** Assistant vocal (technique des launchers auto : ACTION_VOICE_COMMAND puis repli). */
@@ -462,16 +510,23 @@ public abstract class LauncherUi extends LauncherBase {
         }
     }
 
-    /** Icônes du rail : page active en accent, le reste discret. */
+    /** Icônes du rail : tuiles colorées façon CarPlay, page active pleine, autres atténuées. */
     private void updateRailSelection() {
-        boolean light = isLightTheme();
-        int idle = Color.parseColor(light ? "#39434C" : "#8D97A0");
-        int active = Color.parseColor("#3B9DD4");
+        float density = getResources().getDisplayMetrics().density;
         for (int i = 0; i < RAIL_IDS.length; i++) {
             View view = findViewById(RAIL_IDS[i]);
-            if (view instanceof ImageView) {
-                ((ImageView) view).setColorFilter(i == railSelected ? active : idle);
+            if (!(view instanceof ImageView)) {
+                continue;
             }
+            ImageView icon = (ImageView) view;
+            android.graphics.drawable.GradientDrawable tile = new android.graphics.drawable.GradientDrawable();
+            tile.setCornerRadius(14f * density);
+            tile.setColor(RAIL_COLORS[i]);
+            icon.setBackground(tile);
+            icon.setPadding((int) (12 * density), (int) (12 * density),
+                    (int) (12 * density), (int) (12 * density));
+            icon.setColorFilter(0xFFFFFFFF);
+            icon.setAlpha(RAIL_PAGES[i] == railSelected ? 1f : 0.42f);
         }
     }
 

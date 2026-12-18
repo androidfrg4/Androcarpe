@@ -38,8 +38,8 @@ public class MainActivity extends LauncherSettings {
     /** Nombre d'images du plateau tournant (1 tour complet = 36 images). */
     private static final int FRAME_COUNT = ClientConfig.TURNTABLE_FRAMES;
 
-    /** Images gardées en mémoire (RGB_565 : ~1,2 Mo par image). */
-    private static final int CACHE_MAX_FRAMES = 20;
+    /** Images gardées en mémoire (ARGB_8888 pour la transparence, ~2,4 Mo par image). */
+    private static final int CACHE_MAX_FRAMES = 12;
 
     /** Pixels de glissement pour faire un tour complet. */
     private static final float DRAG_PX_PER_TURN = 900f;
@@ -156,13 +156,13 @@ public class MainActivity extends LauncherSettings {
         return wrapped < 0 ? wrapped + FRAME_COUNT : wrapped;
     }
 
-    /** Décode une image du plateau (assets/car/couleur/fXX.webp). */
+    /** Décode une image du plateau (assets/car/couleur/fXX.webp, fond transparent). */
     private Bitmap decodeFrame(int index) {
         try {
             String path = "car/" + loadedColorKey + String.format("/f%02d.webp", index);
             InputStream in = getAssets().open(path);
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             Bitmap bitmap = BitmapFactory.decodeStream(in, null, options);
             in.close();
             return bitmap;

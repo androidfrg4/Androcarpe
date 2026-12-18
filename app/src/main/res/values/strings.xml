@@ -6,10 +6,23 @@
     <string name="kmh">km/h</string>
 
     <string name="rail_home">Accueil</string>
+    <string name="rail_veh">Véhicule</string>
     <string name="rail_nav">Carte satellite</string>
     <string name="rail_apps">Applications</string>
     <string name="rail_settings">Réglages</string>
     <string name="rail_about">À propos</string>
+
+    <string name="pill_nav">Navigation</string>
+    <string name="pill_apps">Applications</string>
+    <string name="pill_settings">Réglages</string>
+
+    <string name="veh_lbl_ext">Extérieur</string>
+    <string name="veh_lbl_batt">Batterie</string>
+    <string name="veh_lbl_trip">Trajet</string>
+    <string name="veh_lbl_speed">Vitesse</string>
+    <string name="veh_lbl_alt">Altitude</string>
+    <string name="veh_lbl_cap">Cap</string>
+    <string name="veh_update">Mis à jour %1$s</string>
 
     <string name="nav_open">Navigation</string>
     <string name="nav_none">Aucune application GPS installée. Choisissez-la dans Réglages, ou utilisez la carte satellite.</string>

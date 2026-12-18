@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B0D10</color>
-    <color name="rail_bg">#12161A</color>
-    <color name="card_bg">#171B1F</color>
-    <color name="btn_bg">#1F262B</color>
-    <color name="card_stroke">#262E35</color>
-    <color name="accent">#3B9DD4</color>
-    <color name="accent_deep">#1E5F8A</color>
-    <color name="text_primary">#F5F7FA</color>
-    <color name="text_secondary">#9AA3AB</color>
+    <color name="bg">#0A0F1E</color>
+    <color name="rail_bg">#0E1430</color>
+    <color name="card_bg">#141B33</color>
+    <color name="btn_bg">#1A2242</color>
+    <color name="card_stroke">#273359</color>
+    <color name="accent">#4D7CFE</color>
+    <color name="accent_deep">#2B4FD8</color>
+    <color name="text_primary">#F2F5FF</color>
+    <color name="text_secondary">#8B94B8</color>
 </resources>

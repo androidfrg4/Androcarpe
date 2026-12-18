@@ -27,6 +27,15 @@
             android:src="@drawable/ic_rail_car" />
 
         <ImageButton
+            android:id="@+id/rail_veh"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="6dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/rail_veh"
+            android:src="@drawable/ic_rail_gauge" />
+
+        <ImageButton
             android:id="@+id/rail_nav"
             android:layout_width="52dp"
             android:layout_height="52dp"
@@ -117,39 +126,51 @@
                 android:fontFamily="sans-serif-light"
                 android:textSize="32sp" />
 
-            <TextView
-                android:id="@+id/date"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:textSize="13sp" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/street_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:maxWidth="170dp"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                <TextView
+                    android:id="@+id/veh_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/conn_info"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:maxWidth="140dp"
-                android:textSize="12sp"
-                android:visibility="gone" />
+                <TextView
+                    android:id="@+id/street_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="170dp"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/conn_info"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="140dp"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <Space
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/weather_temp"
@@ -198,13 +219,13 @@
             <!-- Page 0 : accueil, plateau tournant + musique -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                android:background="@drawable/home_bg">
 
                 <ImageView
                     android:id="@+id/car_image"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@color/bg"
                     android:contentDescription="@string/rail_home"
                     android:scaleType="fitCenter" />
 
@@ -260,6 +281,57 @@
                         android:textColor="@color/accent"
                         android:textSize="12sp"
                         android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Raccourcis rapides façon CarPlay -->
+                <LinearLayout
+                    android:id="@+id/home_pills"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="92dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/pill_nav"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/pill_bg"
+                        android:paddingStart="20dp"
+                        android:paddingTop="9dp"
+                        android:paddingEnd="20dp"
+                        android:paddingBottom="9dp"
+                        android:text="@string/pill_nav"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/pill_apps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/pill_bg"
+                        android:paddingStart="20dp"
+                        android:paddingTop="9dp"
+                        android:paddingEnd="20dp"
+                        android:paddingBottom="9dp"
+                        android:text="@string/pill_apps"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/pill_settings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/pill_bg"
+                        android:paddingStart="20dp"
+                        android:paddingTop="9dp"
+                        android:paddingEnd="20dp"
+                        android:paddingBottom="9dp"
+                        android:text="@string/pill_settings"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <!-- Carte musique -->
@@ -694,6 +766,87 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:text="@string/music_perm_help"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- Page 5 : véhicule, tuiles façon Car Launcher -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/rail_veh"
+                        android:textColor="@color/text_primary"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_ext" />
+                                <TextView android:id="@+id/veh_ext" style="@style/VehTileValue" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_trip" />
+                                <TextView android:id="@+id/veh_trip" style="@style/VehTileValue" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_alt" />
+                                <TextView android:id="@+id/veh_alt" style="@style/VehTileValue" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_batt" />
+                                <TextView android:id="@+id/veh_batt" style="@style/VehTileValue" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_speed" />
+                                <TextView android:id="@+id/veh_speed" style="@style/VehTileValue" />
+                            </LinearLayout>
+
+                            <LinearLayout style="@style/VehTile">
+                                <TextView style="@style/VehTileLabel" android:text="@string/veh_lbl_cap" />
+                                <TextView android:id="@+id/veh_cap" style="@style/VehTileValue" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/veh_update"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

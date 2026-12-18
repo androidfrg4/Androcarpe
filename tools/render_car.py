@@ -790,6 +790,27 @@ def composite(img, diff, spec, mask, car, det):
     return (np.clip(out, 0, 1) * 255).astype(np.uint8)
 
 
+def composite_alpha(img, diff, spec, mask, car, det):
+    """Voiture seule sur fond transparent (pack façon Car Launcher) :
+    RVB de la voiture + ombre au sol en alpha noir, halo géré par l'application."""
+    global SHADOW
+    if SHADOW is None:
+        xx = np.linspace(-1, 1, RW)[None, :]
+        yy = np.linspace(0, 1, RH)[:, None]
+        d = np.sqrt((xx * 0.95) ** 2 + ((yy - 0.84) * 3.6) ** 2)
+        SHADOW = np.clip(1 - d, 0, 1) ** 1.6 * 0.55
+    out = np.zeros((RH, RW, 4), dtype=np.uint8)
+    body = np.clip(BODY * diff[:, :, None] + spec[:, :, None], 0, 1)
+    rgb = np.zeros((RH, RW, 3), dtype=np.float32)
+    rgb[det] = img[det]
+    rest = car & ~det
+    rgb[rest] = body[rest]
+    out[:, :, :3] = (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+    alpha = np.maximum(car.astype(np.float32), np.clip(SHADOW * 0.85, 0, 1))
+    out[:, :, 3] = (alpha * 255).astype(np.uint8)
+    return out
+
+
 BODY = np.ones((H, W, 3), dtype=np.float32)
 
 
@@ -801,7 +822,7 @@ def main():
         BODY = np.ones((RH, RW, 3), dtype=np.float32) * np.array([0x4A, 0x5A, 0x62], np.float32) / 255.0
         img, diff, spec, mask, car, det = render_angle(ang)
         os.makedirs('/tmp/car_frames_test', exist_ok=True)
-        frame = Image.fromarray(composite(img, diff, spec, mask, car, det)).resize((W, H), Image.LANCZOS)
+        frame = Image.fromarray(composite_alpha(img, diff, spec, mask, car, det)).resize((W, H), Image.LANCZOS)
         frame.save('/tmp/car_frames_test/frame_%d.png' % ang)
         n_tris = sum(len(m[1]) for m in MESH)
         print('test OK, triangles=%d' % n_tris)
@@ -816,7 +837,8 @@ def main():
             BODY = np.ones((RH, RW, 3), dtype=np.float32) * np.array(rgb, np.float32) / 255.0
             d = os.path.join(out_root, key)
             os.makedirs(d, exist_ok=True)
-            frame = Image.fromarray(composite(img, diff, spec, mask, car, det)).resize((W, H), Image.LANCZOS)
+            frame = Image.fromarray(composite_alpha(img, diff, spec, mask, car, det))
+            frame = frame.resize((W, H), Image.LANCZOS)
             frame.save(os.path.join(d, 'f%02d.webp' % i), quality=82, method=4)
         ys, xs = np.where(mask)
         print('angle %d OK bbox x[%d..%d] y[%d..%d]' %
