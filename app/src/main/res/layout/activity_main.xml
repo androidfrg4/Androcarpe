@@ -68,6 +68,14 @@
             android:layout_weight="1" />
 
         <ImageButton
+            android:id="@+id/btn_assist"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/assist_btn"
+            android:src="@android:drawable/ic_btn_speak_now" />
+
+        <ImageButton
             android:id="@+id/btn_vol_down"
             android:layout_width="44dp"
             android:layout_height="44dp"
@@ -116,6 +124,28 @@
                 android:layout_marginStart="14dp"
                 android:textSize="14sp" />
 
+            <TextView
+                android:id="@+id/street_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="170dp"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/conn_info"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="140dp"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <Space
                 android:layout_width="0dp"
                 android:layout_height="1dp"
@@ -144,11 +174,19 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/speed_unit"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="2dp"
                 android:text="@string/kmh"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/battery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <ViewFlipper
@@ -602,6 +640,52 @@
                             android:layout_weight="1"
                             android:background="@drawable/btn_bg"
                             android:text="@string/setting_music_perm"
+                            android:textColor="@color/text_primary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/section_units"
+                        android:textColor="@color/accent"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/unit_kmh"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_bg"
+                            android:tag="kmh"
+                            android:text="@string/unit_kmh"
+                            android:textColor="@color/text_secondary" />
+
+                        <Button
+                            android:id="@+id/unit_mph"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_bg"
+                            android:tag="mph"
+                            android:text="@string/unit_mph"
+                            android:textColor="@color/text_secondary" />
+
+                        <Button
+                            android:id="@+id/btn_resume"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="2"
+                            android:background="@drawable/btn_bg"
+                            android:text="@string/resume_on"
                             android:textColor="@color/text_primary" />
                     </LinearLayout>
 

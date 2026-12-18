@@ -1,6 +1,7 @@
 package fr.alaska.launcher;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.view.MotionEvent;
@@ -33,12 +34,25 @@ public abstract class LauncherUi extends LauncherBase {
     private TextView tripLine2;
     private TextView tripLine3;
     private boolean tripShowAccel;
+    private TextView streetName;
+    private TextView connInfo;
+    private TextView batteryText;
+    private TextView speedUnit;
 
     private final Runnable tripTick = new Runnable() {
         @Override
         public void run() {
             updateTripCard();
             main.postDelayed(this, 5000L);
+        }
+    };
+
+    /** Tuile connexion (Wi-Fi / Bluetooth audio) : rafraîchie toutes les 10 s. */
+    private final Runnable connTick = new Runnable() {
+        @Override
+        public void run() {
+            updateConnTile();
+            main.postDelayed(this, 10000L);
         }
     };
 
@@ -49,6 +63,8 @@ public abstract class LauncherUi extends LauncherBase {
         @Override
         public void run() {
             updateClock();
+            updateStreet();
+            updateBattery();
             maybeAutoTheme();
             main.postDelayed(this, 1000L);
         }
@@ -78,13 +94,138 @@ public abstract class LauncherUi extends LauncherBase {
         findViewById(R.id.rail_about).setOnClickListener(new PageClick(PAGE_ABOUT));
 
         setupVolumeButtons();
+        setupAssistantButton();
         setupTripCard();
+        setupHeaderExtras();
 
         applyTheme();
         updateClock();
         main.postDelayed(clockTick, 1000L);
         main.postDelayed(tripTick, 2000L);
+        main.postDelayed(connTick, 3000L);
         poke();
+    }
+
+    /** Bandeau d'en-tête : rue, connexion, batterie, unité de vitesse. */
+    private void setupHeaderExtras() {
+        streetName = findViewById(R.id.street_name);
+        connInfo = findViewById(R.id.conn_info);
+        batteryText = findViewById(R.id.battery);
+        speedUnit = findViewById(R.id.speed_unit);
+        speedUnit.setText(useMph() ? R.string.unit_mph : R.string.kmh);
+    }
+
+    /** Assistant vocal (technique des launchers auto : ACTION_VOICE_COMMAND puis repli). */
+    private void setupAssistantButton() {
+        findViewById(R.id.btn_assist).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VOICE_COMMAND)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return;
+                } catch (Exception ignored) {
+                }
+                try {
+                    startActivity(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception e) {
+                    Toast.makeText(LauncherUi.this, R.string.assist_none, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    /** Tension batterie (diffusion persistante système, aucun receveur à gérer). */
+    private void updateBattery() {
+        if (batteryText == null) {
+            return;
+        }
+        try {
+            android.content.Intent sticky = registerReceiver(
+                    null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (sticky == null) {
+                return;
+            }
+            int mv = sticky.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, -1);
+            if (mv <= 0) {
+                return;
+            }
+            batteryText.setText(String.format(Locale.FRANCE, "%.1f V", mv / 1000f));
+            batteryText.setTextColor(Color.parseColor(
+                    mv < 11800 ? "#C0392B" : (isLightTheme() ? "#4A555E" : "#9AA3AB")));
+        } catch (Exception e) {
+            logError("Tension batterie indisponible", e);
+        }
+    }
+
+    /** Rue / ville courante via Geocoder (remplie par la couche capteurs). */
+    private void updateStreet() {
+        if (streetName == null) {
+            return;
+        }
+        String street = prefs.getString("street_label", "");
+        if (street == null || street.isEmpty()) {
+            streetName.setVisibility(View.GONE);
+        } else {
+            streetName.setText(street);
+            streetName.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** Tuile connexion : SSID Wi-Fi et audio Bluetooth, rien de plus. */
+    private void updateConnTile() {
+        if (connInfo == null) {
+            return;
+        }
+        String label = wifiLabel();
+        try {
+            AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (audio != null && audio.isBluetoothA2dpOn()) {
+                label = label.isEmpty() ? getString(R.string.conn_bt) : label + " · " + getString(R.string.conn_bt);
+            }
+        } catch (Exception ignored) {
+        }
+        if (label.isEmpty()) {
+            connInfo.setVisibility(View.GONE);
+        } else {
+            connInfo.setText(label);
+            connInfo.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private String wifiLabel() {
+        try {
+            android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager)
+                    getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null || !wifi.isWifiEnabled()) {
+                return "";
+            }
+            android.net.wifi.WifiInfo info = wifi.getConnectionInfo();
+            if (info == null || info.getIpAddress() == 0) {
+                return "";
+            }
+            String ssid = info.getSSID();
+            if (ssid == null || ssid.contains("unknown")) {
+                return "Wi-Fi";
+            }
+            return ssid.replace("\"", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Unités choisies dans les réglages : km/h ou mph (standard Kesh Car). */
+    protected boolean useMph() {
+        return "mph".equals(prefs.getString("unit", "kmh"));
+    }
+
+    /** Notifié quand l'unité change : met à jour l'étiquette et la carte trajet. */
+    protected void updateUnitLabels() {
+        if (speedUnit != null) {
+            speedUnit.setText(useMph() ? R.string.unit_mph : R.string.kmh);
+        }
+        updateTripCard();
     }
 
     /** Volume rapide : réglage direct du flux musique (standard des launchers auto). */
@@ -154,19 +295,25 @@ public abstract class LauncherUi extends LauncherBase {
         long ms = prefs.getLong("trip_ms", 0L);
         float kmh = ms > 0L ? meters / 1000f / (ms / 3600000f) : 0f;
         float max = prefs.getFloat("trip_max", 0f);
+        boolean mph = useMph();
+        float factor = mph ? 0.621371f : 1f;
 
         String dist = meters >= 1000f
-                ? String.format(Locale.FRANCE, "%.1f km", meters / 1000f)
+                ? String.format(Locale.FRANCE, "%.1f %s", meters / (mph ? 1609.344f : 1000f),
+                        mph ? "mi" : "km")
                 : String.format(Locale.FRANCE, "%d m", Math.round(meters));
         long minutes = ms / 60000L;
         tripLine1.setText(dist + " · " + minutes + " min");
-        tripLine2.setText(String.format(Locale.FRANCE, "moy %.0f · max %.0f km/h", kmh, max));
+        tripLine2.setText(String.format(Locale.FRANCE, "moy %.0f · max %.0f %s",
+                kmh * factor, max * factor, mph ? "mph" : "km/h"));
 
         if (tripShowAccel) {
             float last = prefs.getFloat("accel_last", 0f);
             float best = prefs.getFloat("accel_best", 0f);
             if (last > 0f) {
-                String text = String.format(Locale.FRANCE, "0–100 km/h : %.2f s", last);
+                String text = mph
+                        ? String.format(Locale.FRANCE, getString(R.string.trip_accel_mph), last)
+                        : String.format(Locale.FRANCE, "0–100 km/h : %.2f s", last);
                 if (best > 0f && best < last) {
                     text += String.format(Locale.FRANCE, " (record %.2f s)", best);
                 }
@@ -216,9 +363,19 @@ public abstract class LauncherUi extends LauncherBase {
         weatherDesc.setText(description == null ? "" : description);
     }
 
-    /** Vitesse GPS en km/h, ou « -- » si indisponible. */
+    /** Vitesse GPS affichée dans l'unité choisie, ou « -- » si indisponible. */
     protected void showSpeed(String kmh) {
-        gpsSpeed.setText(kmh == null ? getString(R.string.dash) : kmh);
+        if (kmh == null) {
+            gpsSpeed.setText(getString(R.string.dash));
+            return;
+        }
+        if (useMph()) {
+            try {
+                kmh = String.valueOf(Math.round(Float.parseFloat(kmh) * 0.621371f));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        gpsSpeed.setText(kmh);
     }
 
     /** Thème : sombre, clair, ou auto (jour/nuit via horaires soleil Open-Meteo). */
@@ -284,6 +441,15 @@ public abstract class LauncherUi extends LauncherBase {
         weatherTemp.setTextColor(primary);
         weatherDesc.setTextColor(secondary);
         gpsSpeed.setTextColor(secondary);
+        if (streetName != null) {
+            streetName.setTextColor(secondary);
+        }
+        if (connInfo != null) {
+            connInfo.setTextColor(secondary);
+        }
+        if (speedUnit != null) {
+            speedUnit.setTextColor(secondary);
+        }
     }
 
     /** Écran de veille : délai réglé dans les réglages, 0 = désactivé. */

@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,7 @@ public abstract class LauncherSettings extends LauncherMedia {
     private final List<Button> qualityButtons = new ArrayList<>();
     private final List<Button> themeButtons = new ArrayList<>();
     private final List<Button> saverButtons = new ArrayList<>();
+    private final List<Button> unitButtons = new ArrayList<>();
 
     @Override
     protected void initSettings() {
@@ -148,6 +150,49 @@ public abstract class LauncherSettings extends LauncherMedia {
             }
         });
 
+        // Unités d'affichage : km/h ou mph (technique de Kesh Car).
+        unitButtons.add((Button) findViewById(R.id.unit_kmh));
+        unitButtons.add((Button) findViewById(R.id.unit_mph));
+        View.OnClickListener unitClick = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putString("unit", String.valueOf(v.getTag())).apply();
+                updateUnitLabels();
+                refreshSettingsUi();
+            }
+        };
+        for (Button button : unitButtons) {
+            button.setOnClickListener(unitClick);
+        }
+
+        // Reprise de la dernière app musicale au démarrage de la voiture.
+        findViewById(R.id.btn_resume).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean on = !prefs.getBoolean("resume_music", true);
+                prefs.edit().putBoolean("resume_music", on).apply();
+                refreshSettingsUi();
+            }
+        });
+
+        // Thème au vol : appui long sur la date = Auto → Clair → Sombre (Belgee X50).
+        findViewById(R.id.date).setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                String mode = themeMode();
+                String next = "auto".equals(mode) ? "light" : "light".equals(mode) ? "dark" : "auto";
+                prefs.edit().putString("theme_mode", next).apply();
+                applyTheme();
+                refreshSettingsUi();
+                Toast.makeText(LauncherSettings.this,
+                        "auto".equals(next) ? R.string.theme_is_auto
+                                : "light".equals(next) ? R.string.theme_is_light
+                                : R.string.theme_is_dark,
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            }
+        });
+
         refreshSettingsUi();
     }
 
@@ -164,6 +209,11 @@ public abstract class LauncherSettings extends LauncherMedia {
         markSelected(qualityButtons, quality());
         markSelected(themeButtons, themeMode());
         markSelected(saverButtons, String.valueOf(prefs.getLong("saver_min", 5L)));
+        markSelected(unitButtons, prefs.getString("unit", "kmh"));
+
+        Button resume = findViewById(R.id.btn_resume);
+        resume.setText(prefs.getBoolean("resume_music", true)
+                ? R.string.resume_on : R.string.resume_off);
 
         String gps = prefs.getString("gps_pkg", "");
         Button gpsButton = findViewById(R.id.btn_gps_app);

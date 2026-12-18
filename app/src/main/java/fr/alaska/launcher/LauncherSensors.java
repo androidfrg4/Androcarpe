@@ -37,6 +37,12 @@ public abstract class LauncherSensors extends LauncherUi {
     /** Dernier point utilisé pour accumuler la distance du trajet. */
     private Location lastTripFix;
 
+    /** Rue courante : anti-doublon et limitation (1 recherche / min ou 300 m parcourus). */
+    private volatile boolean geocoding;
+    private long lastGeocodeMs;
+    private float lastGeocodeLat;
+    private float lastGeocodeLon;
+
     @Override
     protected void initSensors() {
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
@@ -141,6 +147,7 @@ public abstract class LauncherSensors extends LauncherUi {
             prefs.edit().putFloat("wx_lat", (float) location.getLatitude())
                     .putFloat("wx_lon", (float) location.getLongitude()).apply();
             updateTrip(location, ms * 3.6f);
+            maybeGeocodeStreet(location);
             main.post(new Runnable() {
                 @Override
                 public void run() {
@@ -202,6 +209,59 @@ public abstract class LauncherSensors extends LauncherUi {
         private float bestAccel(float seconds) {
             float best = prefs.getFloat("accel_best", Float.MAX_VALUE);
             return seconds < best ? seconds : best;
+        }
+
+        /**
+         * « Vous roulez sur… » (technique de Kesh Car) : Geocoder système,
+         * thread séparé, au plus une recherche par minute ou 300 m parcourus.
+         */
+        private void maybeGeocodeStreet(final Location loc) {
+            if (geocoding) {
+                return;
+            }
+            long now = android.os.SystemClock.elapsedRealtime();
+            float moved = lastGeocodeMs == 0L ? Float.MAX_VALUE : (float) Math.hypot(
+                    (loc.getLatitude() - lastGeocodeLat) * 111320.0,
+                    (loc.getLongitude() - lastGeocodeLon) * 111320.0
+                            * Math.cos(Math.toRadians(loc.getLatitude())));
+            if (now - lastGeocodeMs < 60000L && moved < 300f) {
+                return;
+            }
+            geocoding = true;
+            lastGeocodeMs = now;
+            lastGeocodeLat = (float) loc.getLatitude();
+            lastGeocodeLon = (float) loc.getLongitude();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String label = "";
+                    try {
+                        java.util.List<android.location.Address> list = new android.location.Geocoder(
+                                LauncherSensors.this, java.util.Locale.getDefault())
+                                .getFromLocation(loc.getLatitude(), loc.getLongitude(), 1);
+                        if (list != null && !list.isEmpty()) {
+                            android.location.Address a = list.get(0);
+                            String street = a.getThoroughfare();
+                            String city = a.getLocality() != null ? a.getLocality()
+                                    : (a.getSubAdminArea() != null ? a.getSubAdminArea()
+                                    : a.getAdminArea());
+                            if (street != null && city != null) {
+                                label = street + ", " + city;
+                            } else {
+                                label = street != null ? street
+                                        : (city != null ? city : "");
+                            }
+                        }
+                    } catch (Exception e) {
+                        // Sans backend de géocodage : on garde l'ancienne valeur.
+                    }
+                    final String result = label;
+                    if (!result.isEmpty()) {
+                        prefs.edit().putString("street_label", result).apply();
+                    }
+                    geocoding = false;
+                }
+            }, "geocode").start();
         }
 
         @Override

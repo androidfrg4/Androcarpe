@@ -68,5 +68,18 @@
     <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
 
+    <string name="assist_btn">Assistant vocal</string>
+    <string name="assist_none">Aucun assistant vocal disponible</string>
+    <string name="conn_bt">BT</string>
+    <string name="section_units">Unités et musique</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="resume_on">Reprise musique : oui</string>
+    <string name="resume_off">Reprise musique : non</string>
+    <string name="theme_is_auto">Thème : auto</string>
+    <string name="theme_is_light">Thème : clair</string>
+    <string name="theme_is_dark">Thème : sombre</string>
+    <string name="trip_accel_mph">0–62 mph : %.2f s</string>
+
     <string name="about_text">&lt;b&gt;%1$s %2$s&lt;/b&gt;\\n\\nVéhicule : %3$s\\nAutoradio : %4$s\\nAndroid : %5$s\\n\\nVoiture 3D recréée en code, moteur three.js (licence MIT).\\nCarte : imagerie satellite Esri World Imagery, itinéraires OSRM, carte Leaflet (licence BSD-2).\\nMétéo : Open-Meteo (sans clé d\'API).\\nOrdinateur de bord, 0-100 km/h et barre musique inspirés des launchers auto open-source Open Launcher (MIT) et Dashwheel.\\n\\nToutes les données affichées (heure, GPS, météo, musique) sont réelles : en l\'absence de donnée, « -- » s\'affiche.</string>
 </resources>

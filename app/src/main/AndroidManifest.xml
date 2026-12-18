@@ -6,6 +6,8 @@
     <!-- Position : vitesse GPS et météo locale, demandée à l'exécution. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- État Wi-Fi : tuile de connexion (SSID), sans donnée personnelle. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <queries>
         <intent>

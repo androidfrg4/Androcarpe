@@ -35,6 +35,7 @@ public abstract class LauncherMedia extends LauncherSensors {
 
     private MediaController currentController;
     private boolean mediaBound;
+    private boolean autoResumeDone;
 
     /** Rafraîchissement régulier de la carte musique (léger, toutes les 2 s). */
     private final Runnable refreshLoop = new Runnable() {
@@ -61,6 +62,10 @@ public abstract class LauncherMedia extends LauncherSensors {
             public void onClick(View v) {
                 MediaController controller = currentController;
                 if (controller == null || controller.getPlaybackState() == null) {
+                    // Aucune session : relance la dernière application musicale connue.
+                    if (launchLastMediaApp()) {
+                        return;
+                    }
                     openMusicPermissionScreen();
                     return;
                 }
@@ -138,6 +143,47 @@ public abstract class LauncherMedia extends LauncherSensors {
         mediaBound = true;
         main.post(refreshLoop);
         refreshMusic();
+        scheduleMusicResume();
+    }
+
+    /**
+     * Reprise musique au démarrage de la voiture (technique de Kesh Car) :
+     * si aucune session n'est active quelques secondes après le lancement,
+     * ouvre la dernière application musicale utilisée.
+     */
+    private void scheduleMusicResume() {
+        if (autoResumeDone || !prefs.getBoolean("resume_music", true)) {
+            return;
+        }
+        autoResumeDone = true;
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (currentController == null) {
+                    launchLastMediaApp();
+                }
+            }
+        }, 4000L);
+    }
+
+    /** Ouvre la dernière application musicale connue ; faux si aucune. */
+    protected boolean launchLastMediaApp() {
+        String pkg = prefs.getString("last_media_pkg", "");
+        if (pkg == null || pkg.isEmpty()) {
+            return false;
+        }
+        try {
+            Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (intent == null) {
+                return false;
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            logError("Reprise musique impossible : " + pkg, e);
+            return false;
+        }
     }
 
     @Override
@@ -179,6 +225,7 @@ public abstract class LauncherMedia extends LauncherSensors {
                 showNoMusic(getString(R.string.music_none), "");
                 return;
             }
+            prefs.edit().putString("last_media_pkg", best.getPackageName()).apply();
             MediaMetadata meta = best.getMetadata();
             String title = stringOr(meta.getString(MediaMetadata.METADATA_KEY_TITLE), getString(R.string.music_none));
             String artist = stringOr(meta.getString(MediaMetadata.METADATA_KEY_ARTIST), "");
