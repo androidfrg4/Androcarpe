@@ -29,11 +29,14 @@ public abstract class LauncherUi extends LauncherBase {
 
     protected FrameLayout saver;
     protected TextView saverClock;
+    private TextView saverDate;
+    private TextView saverSpeed;
 
     private TextView tripLine1;
     private TextView tripLine2;
     private TextView tripLine3;
-    private boolean tripShowAccel;
+    /** Vue de la carte trajet : 0 = trajet, 1 = 0–100, 2 = position (alt + cap). */
+    private int tripMode;
     private TextView streetName;
     private TextView connInfo;
     private TextView batteryText;
@@ -79,12 +82,12 @@ public abstract class LauncherUi extends LauncherBase {
             saver.setVisibility(FrameLayout.VISIBLE);
             updateClock();
         }
-    };
-
-    @Override
+    };    @Override
     protected void initUi() {
         saver = findViewById(R.id.saver);
         saverClock = findViewById(R.id.saver_clock);
+        saverDate = findViewById(R.id.saver_date);
+        saverSpeed = findViewById(R.id.saver_speed);
         saver.setOnClickListener(new SaverClick());
 
         findViewById(R.id.rail_home).setOnClickListener(new PageClick(PAGE_HOME));
@@ -255,7 +258,7 @@ public abstract class LauncherUi extends LauncherBase {
         volDown.setOnClickListener(down);
     }
 
-    /** Carte trajet : appui = 0–100 km/h, appui long = remise à zéro. */
+    /** Carte trajet : appui = cycle trajet / 0–100 / position, appui long = remise à zéro. */
     private void setupTripCard() {
         tripLine1 = findViewById(R.id.trip_line1);
         tripLine2 = findViewById(R.id.trip_line2);
@@ -264,7 +267,7 @@ public abstract class LauncherUi extends LauncherBase {
         card.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                tripShowAccel = !tripShowAccel;
+                tripMode = (tripMode + 1) % 3;
                 updateTripCard();
             }
         });
@@ -307,7 +310,7 @@ public abstract class LauncherUi extends LauncherBase {
         tripLine2.setText(String.format(Locale.FRANCE, "moy %.0f · max %.0f %s",
                 kmh * factor, max * factor, mph ? "mph" : "km/h"));
 
-        if (tripShowAccel) {
+        if (tripMode == 1) {
             float last = prefs.getFloat("accel_last", 0f);
             float best = prefs.getFloat("accel_best", 0f);
             if (last > 0f) {
@@ -322,9 +325,24 @@ public abstract class LauncherUi extends LauncherBase {
                 tripLine3.setText(R.string.trip_accel_none);
             }
             tripLine3.setVisibility(View.VISIBLE);
+        } else if (tripMode == 2) {
+            float alt = prefs.getFloat("trip_alt", 0f);
+            float bearing = prefs.getFloat("trip_bearing", -1f);
+            String text = String.format(Locale.FRANCE, "alt %.0f m", alt);
+            if (bearing >= 0f) {
+                text += " · cap " + cardinal(bearing);
+            }
+            tripLine3.setText(text);
+            tripLine3.setVisibility(View.VISIBLE);
         } else {
             tripLine3.setVisibility(View.GONE);
         }
+    }
+
+    /** Point cardinal français depuis un cap en degrés. */
+    private static String cardinal(float degrees) {
+        String[] points = {"N", "NE", "E", "SE", "S", "SO", "O", "NO"};
+        return points[Math.round(degrees / 45f) & 7];
     }
 
     private class PageClick implements View.OnClickListener {
@@ -353,8 +371,13 @@ public abstract class LauncherUi extends LauncherBase {
         Date now = new Date();
         clock.setText(clockFormat.format(now));
         String d = dateFormat.format(now);
-        date.setText(d.substring(0, 1).toUpperCase(Locale.getDefault()) + d.substring(1));
+        d = d.substring(0, 1).toUpperCase(Locale.getDefault()) + d.substring(1);
+        date.setText(d);
         saverClock.setText(clockFormat.format(now));
+        if (saverDate != null) {
+            saverDate.setText(d);
+            saverSpeed.setText(gpsSpeed.getText() + " " + speedUnit.getText());
+        }
     }
 
     /** Météo : température et description, ou « -- » si indisponible. */

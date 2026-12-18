@@ -43,6 +43,11 @@ public abstract class LauncherSensors extends LauncherUi {
     private float lastGeocodeLat;
     private float lastGeocodeLon;
 
+    /** Météo en route : nouvelle recherche après 30 min ou 20 km parcourus. */
+    private long lastWxMs;
+    private float lastWxLat;
+    private float lastWxLon;
+
     @Override
     protected void initSensors() {
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
@@ -148,6 +153,7 @@ public abstract class LauncherSensors extends LauncherUi {
                     .putFloat("wx_lon", (float) location.getLongitude()).apply();
             updateTrip(location, ms * 3.6f);
             maybeGeocodeStreet(location);
+            maybeRefreshWeather(location);
             main.post(new Runnable() {
                 @Override
                 public void run() {
@@ -184,6 +190,12 @@ public abstract class LauncherSensors extends LauncherUi {
                 lastTripFix = new Location(loc);
             }
 
+            // Position pour la carte trajet : altitude et cap cardinal.
+            prefs.edit()
+                    .putFloat("trip_alt", (float) loc.getAltitude())
+                    .putFloat("trip_bearing", loc.hasBearing() ? loc.getBearing() : -1f)
+                    .apply();
+
             // Chronomètre 0–100 : arme à l'arrêt, départ dès 3 km/h, arrêt à 100.
             if (accelRunning) {
                 if (kmh >= 100f) {
@@ -209,6 +221,33 @@ public abstract class LauncherSensors extends LauncherUi {
         private float bestAccel(float seconds) {
             float best = prefs.getFloat("accel_best", Float.MAX_VALUE);
             return seconds < best ? seconds : best;
+        }
+
+        /** Météo en route (litedash) : rafraîchit après 30 min ou 20 km parcourus. */
+        private void maybeRefreshWeather(Location loc) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (lastWxMs != 0L && now - lastWxMs < 1800000L) {
+                return;
+            }
+            float movedKm = lastWxMs == 0L ? Float.MAX_VALUE : distanceKm(
+                    lastWxLat, lastWxLon, (float) loc.getLatitude(), (float) loc.getLongitude());
+            if (lastWxMs != 0L && movedKm < 20f) {
+                return;
+            }
+            lastWxMs = now;
+            lastWxLat = (float) loc.getLatitude();
+            lastWxLon = (float) loc.getLongitude();
+            fetchWeatherAt(loc.getLatitude(), loc.getLongitude());
+        }
+
+        /** Distance approximative en km entre deux points (formule haversine légère). */
+        private static float distanceKm(float lat1, float lon1, float lat2, float lon2) {
+            double dLat = Math.toRadians(lat2 - lat1);
+            double dLon = Math.toRadians(lon2 - lon1);
+            double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                    + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return (float) (6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         }
 
         /**

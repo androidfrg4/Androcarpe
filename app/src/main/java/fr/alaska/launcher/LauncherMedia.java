@@ -36,6 +36,7 @@ public abstract class LauncherMedia extends LauncherSensors {
     private MediaController currentController;
     private boolean mediaBound;
     private boolean autoResumeDone;
+    private boolean pendingPlayOnce;
 
     /** Rafraîchissement régulier de la carte musique (léger, toutes les 2 s). */
     private final Runnable refreshLoop = new Runnable() {
@@ -106,6 +107,20 @@ public abstract class LauncherMedia extends LauncherSensors {
             }
         });
 
+        // Carte musique cliquable : ouvre l'application en cours (standard Kesh Car).
+        findViewById(R.id.music_card).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                MediaController controller = currentController;
+                if (controller != null && launchApp(controller.getPackageName())) {
+                    return;
+                }
+                if (!launchLastMediaApp()) {
+                    openMusicPermissionScreen();
+                }
+            }
+        });
+
         // Barre de progression : position réelle de la session, seek au relâché.
         musicSeek = findViewById(R.id.music_seek);
         musicSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -166,14 +181,21 @@ public abstract class LauncherMedia extends LauncherSensors {
         }, 4000L);
     }
 
-    /** Ouvre la dernière application musicale connue ; faux si aucune. */
+    /** Ouvre la dernière application musicale connue et reprendra la lecture ; faux si aucune. */
     protected boolean launchLastMediaApp() {
         String pkg = prefs.getString("last_media_pkg", "");
         if (pkg == null || pkg.isEmpty()) {
             return false;
         }
+        boolean opened = launchApp(pkg);
+        pendingPlayOnce = opened;
+        return opened;
+    }
+
+    /** Ouvre une application par son nom de paquet ; faux si indisponible. */
+    protected boolean launchApp(String packageName) {
         try {
-            Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+            Intent intent = getPackageManager().getLaunchIntentForPackage(packageName);
             if (intent == null) {
                 return false;
             }
@@ -181,7 +203,7 @@ public abstract class LauncherMedia extends LauncherSensors {
             startActivity(intent);
             return true;
         } catch (Exception e) {
-            logError("Reprise musique impossible : " + pkg, e);
+            logError("Ouverture impossible : " + packageName, e);
             return false;
         }
     }
@@ -226,6 +248,14 @@ public abstract class LauncherMedia extends LauncherSensors {
                 return;
             }
             prefs.edit().putString("last_media_pkg", best.getPackageName()).apply();
+            // Reprise réelle : une fois l'application relancée, on envoie PLAY.
+            if (pendingPlayOnce) {
+                pendingPlayOnce = false;
+                PlaybackState state = best.getPlaybackState();
+                if (state == null || state.getState() != PlaybackState.STATE_PLAYING) {
+                    best.getTransportControls().play();
+                }
+            }
             MediaMetadata meta = best.getMetadata();
             String title = stringOr(meta.getString(MediaMetadata.METADATA_KEY_TITLE), getString(R.string.music_none));
             String artist = stringOr(meta.getString(MediaMetadata.METADATA_KEY_ARTIST), "");
